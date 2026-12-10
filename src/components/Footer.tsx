@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { SITE } from "@/config/site";
+
+export function Footer() {
+  return (
+    <footer className="round panel-ink" style={{ marginTop: 16 }}>
+      <div className="wrap" style={{ paddingTop: 48 }}>
+        <div className="grid" style={{ ["--min" as string]: "200px", gap: 32, fontSize: 14, color: "#bbb" }}>
+          <div className="stack" style={{ ["--gap" as string]: "8px" }}>
+            <img src="/brand/anoble-logo-reversed.svg" alt="A Noble Event" style={{ height: 40, width: "auto", alignSelf: "flex-start" }} />
+            <span style={{ marginTop: 8 }}>{SITE.tagline}.</span>
+          </div>
+          <div className="stack" style={{ ["--gap" as string]: "6px" }}>
+            <b style={{ color: "#fff" }}>Visit the warehouse</b>
+            <span>
+              {SITE.address.line1}, {SITE.address.suburb} {SITE.address.state} {SITE.address.postcode}
+            </span>
+            <a href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`}>{SITE.phone}</a>
+            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          </div>
+          <div className="stack" style={{ ["--gap" as string]: "6px" }}>
+            <b style={{ color: "#fff" }}>Hire</b>
+            <Link href="/hire">Hire shop</Link>
+            <Link href="/hire/production">Production</Link>
+            <Link href="/about#hire-terms">Hire terms</Link>
+            <Link href="/about#delivery">Delivery zones</Link>
+          </div>
+          <div className="stack" style={{ ["--gap" as string]: "6px" }}>
+            <b style={{ color: "#fff" }}>Studio</b>
+            <Link href="/work">Our work</Link>
+            <Link href="/services">Services</Link>
+            <a href={SITE.social.instagram} rel="noopener">Instagram</a>
+            <a href={SITE.social.facebook} rel="noopener">Facebook</a>
+          </div>
+        </div>
+        <p className="small" style={{ color: "#888", marginTop: 32 }}>
+          © {new Date().getFullYear()} {SITE.name}. Sister company of {SITE.sisterCompany.name}.
+        </p>
+      </div>
+      <p className="ftr__big" aria-hidden="true">Noble</p>
+    </footer>
+  );
+}

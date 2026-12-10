@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Picture } from "@/components/Picture";
+import { ShopTheLook } from "@/components/ShopTheLook";
+import { WORK } from "@/data/work";
+import { rms } from "@/lib/rms";
+import type { Product } from "@/lib/rms/types";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return WORK.map((w) => ({ slug: w.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const w = WORK.find((x) => x.slug === slug);
+  return w ? { title: `${w.title} ${w.accent}`, description: w.meta } : {};
+}
+
+export default async function CaseStudyPage({ params }: Props) {
+  const { slug } = await params;
+  const i = WORK.findIndex((w) => w.slug === slug);
+  if (i < 0) notFound();
+  const w = WORK[i];
+  const next = WORK[(i + 1) % WORK.length];
+
+  const products = await Promise.all(w.look.map((l) => rms().getProduct(l.productSlug)));
+  const pieces = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
+
+  return (
+    <>
+      <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 32, justifyContent: "space-between", alignItems: "flex-end", padding: "40px var(--gutter) 28px" }}>
+        <div style={{ flex: "999 1 600px" }} className="stack">
+          <p className="crumbs">
+            <Link href="/work">Our work</Link> / {w.type}
+          </p>
+          <h1 className="title" style={{ fontSize: "clamp(44px, 6vw, 96px)" }}>
+            {w.title} <span style={{ color: "var(--red)" }}>{w.accent}</span>
+          </h1>
+        </div>
+        <dl style={{ flex: "1 1 260px", margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 20px", fontSize: 14 }}>
+          <dt className="muted">Venue</dt>
+          <dd style={{ margin: 0 }}>{w.venue}</dd>
+          <dt className="muted">Guests</dt>
+          <dd style={{ margin: 0 }}>{w.guests}</dd>
+          <dt className="muted">We did</dt>
+          <dd style={{ margin: 0 }}>{w.did}</dd>
+        </dl>
+      </section>
+
+      <ShopTheLook pieces={pieces} label={w.title} />
+
+      <section className="round panel-warm">
+        <div className="wrap grid" style={{ ["--min" as string]: "260px", gap: 32, padding: "56px var(--gutter)" }}>
+          {[
+            ["The brief", w.brief],
+            ["What we built", w.built],
+            ["Result", w.result],
+          ].map(([k, v]) => (
+            <div key={k} className="stack" style={{ ["--gap" as string]: "8px" }}>
+              <p className="eyebrow eyebrow--red">{k}</p>
+              <p style={{ margin: 0, fontSize: 17 }}>{v}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap grid" style={{ ["--min" as string]: "280px", padding: "40px var(--gutter)" }}>
+        <Picture alt="" label="Detail shot" style={{ height: 360 }} />
+        <Picture alt="" label="Build in progress (behind the scenes)" style={{ height: 360 }} />
+        <Picture alt="" label="Guests in the space" style={{ height: 360 }} />
+      </section>
+
+      <section className="round panel-cherry">
+        <div className="wrap row between" style={{ padding: "48px var(--gutter)", gap: 20 }}>
+          <Link href={`/work/${next.slug}`} className="h h--m" style={{ color: "#fff" }}>
+            Next: {next.title.replace(/:.*$/, "")} →
+          </Link>
+          <Link href="/contact" className="btn btn--red">Start a project like this</Link>
+        </div>
+      </section>
+    </>
+  );
+}
