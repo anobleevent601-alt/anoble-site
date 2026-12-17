@@ -16,7 +16,7 @@ export function Footer() {
               {SITE.address.line1}, {SITE.address.suburb} {SITE.address.state} {SITE.address.postcode}
             </span>
             <a href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`}>{SITE.phone}</a>
-            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            {SITE.email && <a href={`mailto:${SITE.email}`}>{SITE.email}</a>}
           </div>
           <div className="stack" style={{ ["--gap" as string]: "6px" }}>
             <b style={{ color: "#fff" }}>Hire</b>

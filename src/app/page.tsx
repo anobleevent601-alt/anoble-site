@@ -25,17 +25,6 @@ export default function Home() {
               <span style={{ color: "var(--red)" }}>worlds.</span>
             </h1>
           </div>
-          <div style={{ flex: "1 1 320px", position: "relative", height: "clamp(320px, 40vw, 520px)" }} aria-hidden="true">
-            {["Event photo 1", "Event photo 2", "Event photo 3", "Event photo 4"].map((l, i) => (
-              <Picture
-                key={l}
-                className="cas"
-                alt=""
-                label={l}
-                style={{ left: `${i * 16}%`, top: `${i * 12}%`, animationDelay: `${i * 0.5}s`, ...(i === 3 ? { background: "var(--red)", color: "#fff" } : {}) }}
-              />
-            ))}
-          </div>
         </section>
         <section className="panel-warm row between" style={{ borderRadius: "0 0 32px 32px", padding: "28px clamp(20px,4vw,48px) 48px", gap: 20 }}>
           <p className="lead">Theming, set builds, staging and the props to fill them. Designed, built and installed by one team in Meadowbrook.</p>

@@ -8,7 +8,8 @@ export const SITE = {
   name: "A Noble Event",
   tagline: "Passionate about what you do",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://anobleevent.com.au",
-  email: "jodie@anobleevent.com.au", // TODO(client): confirm which inbox gets quote requests
+  /** TODO(client): public contact email to show on the site (none shown until confirmed). */
+  email: null as string | null,
   phone: "(07) 3341 2823", // TODO(client): confirm number shown on the site
   address: {
     line1: "3/18 Beal Street",

@@ -10,7 +10,7 @@ import { SITE } from "@/config/site";
 export async function sendEmail(msg: { to: string; subject: string; text: string; replyTo?: string }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM ?? `${SITE.name} <quotes@anobleevent.com.au>`;
-  if (!key) {
+  if (!key || !msg.to) {
     console.info("[email:log-only]", msg.to, "·", msg.subject);
     return { ok: true, logged: true };
   }
@@ -23,4 +23,5 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
   return { ok: res.ok, logged: false };
 }
 
-export const teamInbox = () => process.env.QUOTE_INBOX ?? SITE.email;
+/** Team inbox comes only from the QUOTE_INBOX env var, so no address is in the code. */
+export const teamInbox = () => process.env.QUOTE_INBOX ?? "";

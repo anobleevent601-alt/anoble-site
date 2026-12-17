@@ -19,7 +19,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <p className="lead">Tell us the date, the room and the feeling you&apos;re after. We&apos;ll come back with ideas and a plan.</p>
           <div className="stack small" style={{ ["--gap" as string]: "4px", marginTop: 12, fontSize: 15 }}>
             <a href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`}><b>{SITE.phone}</b></a>
-            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            {SITE.email && <a href={`mailto:${SITE.email}`}>{SITE.email}</a>}
           </div>
         </div>
         <div style={{ flex: "2 1 560px" }}>
