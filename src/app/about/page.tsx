@@ -8,7 +8,7 @@ import { money } from "@/lib/format";
 export const metadata: Metadata = {
   title: "About A Noble Event: Brisbane Event Management and Production Team",
   description:
-    "Meet the A Noble Event team: 270 years of combined experience in event management, styling, production and fabrication in Brisbane. Plus our clients, sustainability commitment, hire terms and FAQs.",
+    "Meet the A Noble Event team: event management, styling, production and fabrication specialists in Brisbane. Plus our clients, sustainability commitment, hire terms and FAQs.",
   alternates: { canonical: "/about" },
 };
 

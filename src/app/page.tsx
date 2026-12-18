@@ -3,7 +3,7 @@ import { Picture } from "@/components/Picture";
 import { WorkGrid } from "@/components/WorkGrid";
 import { Partners } from "@/components/Partners";
 import { HOME_HERO, activeSeasons } from "@/config/site";
-import { INTRO, SERVICES } from "@/data/copy";
+import { SERVICES } from "@/data/copy";
 import { WORK } from "@/data/work";
 import { getCatalog, themesFor } from "@/lib/catalog";
 
@@ -41,7 +41,7 @@ export default async function Home() {
           )}
           <div className="hero__body">
             <p className="eyebrow" style={{ color: "rgba(255,255,255,.85)", marginBottom: 18 }}>Full-service event consultants</p>
-            <h1 className="title title--hero" style={{ color: "#fff" }}>
+            <h1 className="title title--hero" style={{ color: "#fff", lineHeight: 0.84 }}>
               We build
               <br />
               <span style={{ color: "var(--red)" }}>worlds.</span>
@@ -70,7 +70,6 @@ export default async function Home() {
       </div>
 
       <section className="wrap section stack" style={{ ["--gap" as string]: "28px" }}>
-        <p className="lead" style={{ maxWidth: 860 }}>{INTRO}</p>
         <h2 className="h h--xl">
           What service do you <span className="acc">require?</span>
         </h2>

@@ -3,8 +3,12 @@
  * lightly: no em dashes, Australian spelling, typos fixed.
  */
 
+/**
+ * Jodie's doc opens with "A Noble Event has a combined 270 years of experience..."
+ * Held back until Jodie confirms the figure (Nia, 18 Dec 2026). The business turns 21 this year.
+ */
 export const INTRO =
-  "A Noble Event has a combined 270 years of experience in creative minds, operations and logistics, bringing you an event management and consultancy service like no other. We offer everything events, including custom set design and construction, stage and prop hire, lighting, styling and theming, and full event management.";
+  "We offer everything events: custom set design and construction, stage and prop hire, lighting, styling and theming, and full event management.";
 
 export type Service = {
   slug: string;
