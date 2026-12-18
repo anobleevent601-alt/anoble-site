@@ -51,11 +51,10 @@ export const SHOP = {
   /** TODO(client): how fast the team replies to a quote request. */
   quoteTurnaround: "1 business day",
 
-  /** Show live availability from Current RMS when dates are set. */
-  liveAvailability: true,
-
-  /** Show "Only N left" when stock for the dates is at or below this. */
-  lowStockThreshold: 5,
+  /**
+   * No stock availability is shown anywhere (client decision, 17 Dec 2026):
+   * every item is quotable, and the team sorts out stock after the request.
+   */
 
   /** Max quantity a visitor can add per line without talking to the team. */
   maxQtyPerLine: 200,

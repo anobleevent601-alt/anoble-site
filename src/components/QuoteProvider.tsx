@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SHOP } from "@/config/site";
-import type { Availability, EventDates, Product } from "@/lib/rms/types";
+import type { EventDates, Product } from "@/lib/rms/types";
 
 /** What the cart keeps about each product (a snapshot, refreshed on the quote page). */
 export type CartProduct = Pick<Product, "id" | "slug" | "name" | "price" | "size" | "department" | "accessories" | "category">;
@@ -124,32 +124,3 @@ export function useQuote() {
   return c;
 }
 
-/** Live availability for product ids on the chosen dates (null until dates are set). */
-export function useAvailability(ids: string[]) {
-  const { dates } = useQuote();
-  const [data, setData] = useState<Record<string, Availability> | null>(null);
-  const key = ids.join(",");
-
-  useEffect(() => {
-    if (!SHOP.liveAvailability || !dates || !key) {
-      setData(null);
-      return;
-    }
-    const ctrl = new AbortController();
-    const q = new URLSearchParams({ ids: key, start: dates.start, end: dates.end });
-    fetch(`/api/availability?${q}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((list: Availability[]) => setData(Object.fromEntries(list.map((a) => [a.productId, a]))))
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, [key, dates]);
-
-  return data;
-}
-
-export function availabilityBadge(a: Availability | undefined) {
-  if (!a) return null;
-  if (a.available <= 0) return { label: "Booked out", tone: "out" as const };
-  if (a.available <= SHOP.lowStockThreshold && a.available < a.stock) return { label: `Only ${a.available} left`, tone: "low" as const };
-  return { label: "Available", tone: "ok" as const };
-}

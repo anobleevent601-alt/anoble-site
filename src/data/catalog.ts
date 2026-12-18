@@ -1,9 +1,9 @@
-import type { Category, Product } from "@/lib/rms/types";
+import type { Catalog, Category, Product } from "@/lib/rms/types";
 
 /**
  * SAMPLE stock for the preview build. Names, sizes and prices are
- * illustrative, not pulled from A Noble Event's Current RMS. Replace by
- * switching RMS_PROVIDER to "current-rms" once the API key arrives.
+ * illustrative, not pulled from A Noble Event's Current RMS. The site
+ * falls back to this only when no synced copy of Current RMS exists yet.
  */
 
 export const CATEGORIES: Category[] = [
@@ -74,7 +74,7 @@ export function slugify(s: string) {
 
 const deptOf = (cat: string) => CATEGORIES.find((c) => c.slug === cat)!.department;
 
-export const PRODUCTS: Product[] = [...styling, ...production].map((p) => ({
+const PRODUCTS: Product[] = [...styling, ...production].map((p) => ({
   ...p,
   slug: slugify(p.name),
   department: deptOf(p.category),
@@ -82,3 +82,10 @@ export const PRODUCTS: Product[] = [...styling, ...production].map((p) => ({
 }));
 
 export const THEMES = ["Hollywood", "Great Gatsby", "Tropical", "Winter Wonderland", "Neon", "Garden Party", "Christmas"];
+
+export const SAMPLE_CATALOG: Catalog = {
+  syncedAt: "2026-12-10T00:00:00.000Z",
+  source: "sample",
+  categories: CATEGORIES,
+  products: PRODUCTS,
+};

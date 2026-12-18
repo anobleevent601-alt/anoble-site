@@ -5,30 +5,32 @@ import { ItemBuy } from "@/components/ItemBuy";
 import { Picture } from "@/components/Picture";
 import { ProductCard } from "@/components/ProductCard";
 import { SHOP } from "@/config/site";
-import { PRODUCTS } from "@/data/catalog";
 import { WORK } from "@/data/work";
 import { money } from "@/lib/format";
-import { rms } from "@/lib/rms";
+import { getCatalog, getProduct, listCategories, listProducts } from "@/lib/catalog";
+
+export const revalidate = 900;
+export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  return PRODUCTS.filter((p) => p.department !== "production").map((p) => ({ slug: p.slug }));
+  return (await getCatalog()).products.filter((p) => p.department !== "production").map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await rms().getProduct((await params).slug);
+  const p = await getProduct((await params).slug);
   return p ? { title: `${p.name} hire`, description: p.description ?? `Hire ${p.name} for your event in Brisbane.` } : {};
 }
 
 export default async function ItemPage({ params }: Props) {
   const { slug } = await params;
-  const product = await rms().getProduct(slug);
+  const product = await getProduct(slug);
   if (!product || product.department === "production") notFound();
 
-  const [cats, sameGroup] = await Promise.all([rms().listCategories(), rms().listProducts({ category: product.category })]);
+  const [cats, sameGroup] = await Promise.all([listCategories(), listProducts({ category: product.category })]);
   const cat = cats.find((c) => c.slug === product.category);
-  const all = await rms().listProducts({ department: "styling" });
+  const all = await listProducts({ department: "styling" });
   const related = [
     ...sameGroup.filter((p) => p.id !== product.id),
     ...all.filter((p) => p.id !== product.id && p.category !== product.category && p.themes.some((t) => product.themes.includes(t))),

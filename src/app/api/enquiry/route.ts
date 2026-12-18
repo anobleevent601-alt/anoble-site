@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sendEmail, teamInbox } from "@/lib/notify";
-import { rms } from "@/lib/rms";
+import { getProductsById } from "@/lib/catalog";
+import { newReference, sendEmail, teamInbox } from "@/lib/notify";
 
 /** Production enquiries (shortlist, no prices) and general "start a project" briefs. */
 const Body = z.object({
@@ -23,18 +23,10 @@ export async function POST(req: Request) {
   const { website, kind, budget, ...d } = parsed.data;
   if (website) return NextResponse.json({ reference: "WEB-0000" });
 
-  const result = await rms().createProductionEnquiry({
-    contact: d.contact,
-    eventDate: d.eventDate ?? "",
-    venue: d.venue ?? "",
-    setting: d.setting ?? "",
-    power: d.power ?? "",
-    notes: [budget ? `Budget: ${budget}` : "", d.notes ?? ""].filter(Boolean).join("\n"),
-    productIds: d.productIds,
-  });
-  const items = d.productIds.length ? (await rms().getProductsById(d.productIds)).map((p) => `- ${p.name}`).join("\n") : "";
+  const result = { reference: newReference() };
+  const items = d.productIds.length ? (await getProductsById(d.productIds)).map((p) => `- ${p.name}`).join("\n") : "";
 
-  await sendEmail({
+  const sent = await sendEmail({
     to: teamInbox(),
     replyTo: d.contact.email,
     subject: `Website ${kind === "project" ? "project brief" : "production enquiry"} ${result.reference}: ${d.contact.name}`,
@@ -49,5 +41,6 @@ export async function POST(req: Request) {
     ].join("\n"),
   });
 
+  if (!sent.ok) return NextResponse.json({ error: "We couldn't send that just now. Please try again, or call us." }, { status: 502 });
   return NextResponse.json({ reference: result.reference });
 }

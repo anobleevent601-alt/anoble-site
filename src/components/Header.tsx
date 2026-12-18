@@ -69,7 +69,7 @@ function DatesBar() {
           </button>
         )}
         <p className={err ? "err" : ""} role={err ? "alert" : undefined}>
-          {err || "Dates apply to everything you add. We show live availability and confirm stock with your quote."}
+          {err || "Dates apply to everything you add. They go on your quote request."}
         </p>
       </form>
     </div>

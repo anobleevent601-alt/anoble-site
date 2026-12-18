@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { Picture } from "@/components/Picture";
 import { ShopTheLook } from "@/components/ShopTheLook";
 import { WORK } from "@/data/work";
-import { rms } from "@/lib/rms";
+import { getProduct } from "@/lib/catalog";
 import type { Product } from "@/lib/rms/types";
+
+export const revalidate = 900;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,7 +28,7 @@ export default async function CaseStudyPage({ params }: Props) {
   const w = WORK[i];
   const next = WORK[(i + 1) % WORK.length];
 
-  const products = await Promise.all(w.look.map((l) => rms().getProduct(l.productSlug)));
+  const products = await Promise.all(w.look.map((l) => getProduct(l.productSlug)));
   const pieces = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
 
   return (

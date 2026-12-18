@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductionBrowser } from "@/components/ProductionBrowser";
-import { rms } from "@/lib/rms";
+import { listCategories, listProducts } from "@/lib/catalog";
+
+export const revalidate = 900;
 
 export const metadata: Metadata = {
   title: "Production hire: audio, lighting, vision, staging",
@@ -9,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductionPage() {
-  const [cats, products] = await Promise.all([rms().listCategories(), rms().listProducts({ department: "production" })]);
+  const [groups, products] = await Promise.all([listCategories("production"), listProducts({ department: "production" })]);
   return (
     <div className="round panel-ink" style={{ marginTop: 8 }}>
       <section className="wrap row between end" style={{ gap: 24, padding: "40px var(--gutter) 28px" }}>
@@ -24,7 +26,7 @@ export default async function ProductionPage() {
           price, shortlist what you need and our production team scopes it.
         </p>
       </section>
-      <ProductionBrowser products={products} groups={cats.filter((c) => c.department === "production")} />
+      <ProductionBrowser products={products} groups={groups} />
     </div>
   );
 }

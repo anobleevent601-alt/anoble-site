@@ -1,7 +1,6 @@
 /**
- * The website's own shapes for stock, availability and quote requests.
- * Pages only ever see these types, never raw Current RMS JSON, so the
- * mock and the real Current RMS client are interchangeable.
+ * The website's own shapes for the catalogue and quote requests.
+ * Pages only ever see these types, never raw Current RMS JSON.
  */
 
 export type Department = "styling" | "exhibition" | "production";
@@ -23,8 +22,8 @@ export type Product = {
   size?: string; // read from the item name in RMS
   /** Price per event (RMS "per period" rate), ex GST. null = price on request. */
   price: number | null;
-  /** Total quantity held in RMS. */
-  stock: number;
+  /** Quantity held in RMS. Not shown on the site (client wants everything quotable). */
+  stock?: number;
   themes: string[]; // from "web" tags in RMS
   colours: string[];
   accessories?: { name: string; qty: number }[]; // RMS default accessories
@@ -37,12 +36,6 @@ export type EventDates = {
   start: string; // bump-in / delivery
   event: string;
   end: string; // bump-out / collection
-};
-
-export type Availability = {
-  productId: string;
-  available: number; // free for the dates
-  stock: number;
 };
 
 export type QuoteLine = { productId: string; qty: number; note?: string };
@@ -85,8 +78,10 @@ export type ProductionEnquiry = {
   productIds: string[];
 };
 
-export type QuoteResult = {
-  /** Reference shown to the customer (RMS opportunity number when live). */
-  reference: string;
-  opportunityId: string | null;
+/** A saved copy of the whole online catalogue. The site only ever reads this, never Current RMS directly. */
+export type Catalog = {
+  syncedAt: string; // ISO time of the sync
+  source: "sample" | "current-rms";
+  categories: Category[];
+  products: Product[];
 };

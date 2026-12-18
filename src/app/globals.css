@@ -566,9 +566,6 @@ legend {
   flex-direction: column;
   gap: 8px;
 }
-.card.is-out {
-  opacity: 0.55;
-}
 .card__img {
   aspect-ratio: 1;
   transition: transform 0.6s var(--ease);
@@ -587,26 +584,6 @@ legend {
   align-items: center;
   gap: 8px;
   margin-top: auto;
-}
-.badge {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ok);
-  z-index: 1;
-}
-.badge--low {
-  background: var(--red);
-  color: #fff;
-}
-.badge--out {
-  background: var(--ink);
-  color: #fff;
 }
 
 /* hover zoom + greyscale for work tiles */

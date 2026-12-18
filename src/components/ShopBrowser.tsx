@@ -5,7 +5,7 @@ import { formatDates } from "@/lib/format";
 import type { Category, Product } from "@/lib/rms/types";
 import { CalendarIcon, SearchIcon } from "./icons";
 import { ProductCard } from "./ProductCard";
-import { useAvailability, useQuote } from "./QuoteProvider";
+import { useQuote } from "./QuoteProvider";
 
 const COLOURS: Record<string, string> = {
   Black: "#111",
@@ -47,10 +47,8 @@ export function ShopBrowser({
   const [themeSel, setThemeSel] = useState<string[]>(initialTheme ? [initialTheme] : []);
   const [colourSel, setColourSel] = useState<string[]>([]);
   const [bands, setBands] = useState<string[]>([]);
-  const [hideOut, setHideOut] = useState(false);
   const [sort, setSort] = useState<Sort>("featured");
 
-  const avail = useAvailability(products.map((p) => p.id));
   const colours = useMemo(() => [...new Set(products.flatMap((p) => p.colours))].filter((c) => c in COLOURS), [products]);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
@@ -64,8 +62,7 @@ export function ShopBrowser({
         (!needle || `${p.name} ${p.size ?? ""} ${p.themes.join(" ")}`.toLowerCase().includes(needle)) &&
         (!themeSel.length || themeSel.some((t) => p.themes.includes(t))) &&
         (!colourSel.length || colourSel.some((c) => p.colours.includes(c))) &&
-        (!bands.length || PRICE_BANDS.filter((b) => bands.includes(b.id)).some((b) => b.test(p.price))) &&
-        (!hideOut || !avail || (avail[p.id]?.available ?? 1) > 0),
+        (!bands.length || PRICE_BANDS.filter((b) => bands.includes(b.id)).some((b) => b.test(p.price))),
     );
     const price = (p: Product) => p.price ?? Number.POSITIVE_INFINITY;
     if (sort === "price-asc") list = [...list].sort((a, b) => price(a) - price(b));
@@ -73,7 +70,7 @@ export function ShopBrowser({
     if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "featured") list = [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
     return list;
-  }, [products, group, q, themeSel, colourSel, bands, hideOut, avail, sort]);
+  }, [products, group, q, themeSel, colourSel, bands, sort]);
 
   const pickGroup = (slug: string) => {
     setGroup(slug);
@@ -88,7 +85,6 @@ export function ShopBrowser({
     setThemeSel([]);
     setColourSel([]);
     setBands([]);
-    setHideOut(false);
   };
 
   return (
@@ -99,10 +95,10 @@ export function ShopBrowser({
           <span style={{ fontSize: 14, flex: "1 1 260px" }}>
             {dates ? (
               <>
-                Showing live availability for <b>{formatDates(dates, "long")}</b>{" "}
+                Quoting for <b>{formatDates(dates, "long")}</b>{" "}
               </>
             ) : (
-              <>Add your event dates to see what&apos;s free. </>
+              <>Add your event dates and we&apos;ll put them on your quote. </>
             )}
             <button
               onClick={() => { setDatesOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
@@ -111,11 +107,6 @@ export function ShopBrowser({
               {dates ? "Change" : "Set dates"}
             </button>
           </span>
-          {dates && (
-            <label className="row" style={{ gap: 8, fontSize: 14 }}>
-              <input type="checkbox" checked={hideOut} onChange={() => setHideOut(!hideOut)} /> Hide booked-out items
-            </label>
-          )}
           <label className="row" style={{ gap: 8, background: "#fff", color: "var(--ink)", padding: "0 14px", minHeight: 42, borderRadius: 999, flex: "0 1 340px" }}>
             <SearchIcon />
             <span className="sr-only">Search hire stock</span>
@@ -197,7 +188,7 @@ export function ShopBrowser({
           {shown.length ? (
             <div className="grid" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
               {shown.map((p) => (
-                <ProductCard key={p.id} product={p} availability={avail?.[p.id]} />
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           ) : (

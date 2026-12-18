@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { THEMES } from "@/data/catalog";
-import { rms } from "@/lib/rms";
+import { listCategories, listProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Hire shop: styling",
@@ -11,8 +11,7 @@ export const metadata: Metadata = {
 
 export default async function HirePage({ searchParams }: { searchParams: Promise<{ group?: string; theme?: string }> }) {
   const sp = await searchParams;
-  const [cats, products] = await Promise.all([rms().listCategories(), rms().listProducts({ department: "styling" })]);
-  const groups = cats.filter((c) => c.department === "styling");
+  const [groups, products] = await Promise.all([listCategories("styling"), listProducts({ department: "styling" })]);
   const group = groups.some((g) => g.slug === sp.group) ? sp.group : undefined;
   const theme = THEMES.includes(sp.theme ?? "") ? sp.theme : undefined;
 

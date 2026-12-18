@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { SHOP } from "@/config/site";
 import { formatDates, money, zoneForPostcode } from "@/lib/format";
-import { sendEmail, teamInbox } from "@/lib/notify";
-import { rms } from "@/lib/rms";
-import type { QuoteRequest } from "@/lib/rms/types";
+import { getProductsById } from "@/lib/catalog";
+import { newReference, sendEmail, teamInbox } from "@/lib/notify";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -48,8 +47,8 @@ export async function POST(req: Request) {
   const { website, ...data } = parsed.data;
   if (website) return NextResponse.json({ reference: "WEB-0000" }); // bot: pretend success
 
-  // Never trust prices or zones from the browser: re-read them from the stock system.
-  const products = await rms().getProductsById(data.lines.map((l) => l.productId));
+  // Never trust prices or zones from the browser: re-read them from the saved catalogue.
+  const products = await getProductsById(data.lines.map((l) => l.productId));
   if (products.length !== new Set(data.lines.map((l) => l.productId)).size) {
     return NextResponse.json({ error: "Some items are no longer available online. Please review your quote." }, { status: 409 });
   }
@@ -57,8 +56,7 @@ export async function POST(req: Request) {
     data.delivery.zoneId = zoneForPostcode(data.delivery.postcode)?.id ?? null;
   }
 
-  const request: QuoteRequest = data;
-  const result = await rms().createQuoteRequest(request);
+  const result = { reference: newReference() };
 
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const itemText = data.lines
@@ -75,7 +73,7 @@ export async function POST(req: Request) {
         ? "Delivery with set-up (team to quote)"
         : "Customer pickup";
 
-  await Promise.allSettled([
+  const [team, customer] = await Promise.all([
     sendEmail({
       to: teamInbox(),
       replyTo: data.contact.email,
@@ -96,9 +94,12 @@ export async function POST(req: Request) {
     sendEmail({
       to: data.contact.email,
       subject: `We've got your quote request (${result.reference})`,
-      text: `Hi ${data.contact.name.split(" ")[0]},\n\nThanks for your quote request for ${when}. Our team will check stock, add delivery and the damage waiver, and email your quote within ${SHOP.quoteTurnaround}.\n\n${itemText}\n\nThis is a request, not a booking.\n\nA Noble Event`,
+      text: `Hi ${data.contact.name.split(" ")[0]},\n\nThanks for your quote request for ${when}. Our team will review your list, add delivery and the damage waiver, and email your quote within ${SHOP.quoteTurnaround}.\n\n${itemText}\n\nThis is a request, not a booking.\n\nA Noble Event`,
     }),
   ]);
 
-  return NextResponse.json({ reference: result.reference });
+  if (!team.ok) {
+    return NextResponse.json({ error: "We couldn't send your request just now. Please try again, or call us." }, { status: 502 });
+  }
+  return NextResponse.json({ reference: result.reference, emailed: customer.ok && !customer.logged });
 }

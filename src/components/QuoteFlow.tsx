@@ -6,7 +6,7 @@ import { DELIVERY_ZONES, PICKUP, SHOP } from "@/config/site";
 import { formatDates, money, priceLabel, zoneForPostcode } from "@/lib/format";
 import { CheckIcon } from "./icons";
 import { Picture } from "./Picture";
-import { availabilityBadge, useAvailability, useQuote } from "./QuoteProvider";
+import { useQuote } from "./QuoteProvider";
 
 type Step = 1 | 2 | 3;
 type DeliveryKind = "van" | "install" | "pickup";
@@ -20,11 +20,10 @@ export function QuoteFlow() {
   const [postcode, setPostcode] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState<{ ref: string; name: string; dates: string } | null>(null);
+  const [sent, setSent] = useState<{ ref: string; name: string; dates: string; emailed: boolean } | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
 
-  const avail = useAvailability(q.lines.map((l) => l.product.id));
   const zone = kind === "van" ? zoneForPostcode(postcode) : null;
 
   const totals = useMemo(() => {
@@ -35,10 +34,6 @@ export function QuoteFlow() {
     return { hire, poa, delivery, grand: hire + (delivery ?? 0) };
   }, [q.lines, kind, zone]);
 
-  const issues = q.lines.filter((l) => {
-    const a = avail?.[l.product.id];
-    return a && l.qty > a.available;
-  });
 
   if (!q.ready) return <div className="wrap section">Loading your quote…</div>;
 
@@ -73,7 +68,7 @@ export function QuoteFlow() {
       const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Something went wrong. Please try again or call us.");
-      setSent({ ref: j.reference, name: String(f.get("name")).split(" ")[0], dates: formatDates(q.dates, "long") });
+      setSent({ ref: j.reference, name: String(f.get("name")).split(" ")[0], dates: formatDates(q.dates, "long"), emailed: !!j.emailed });
       q.clear();
       setStep(3);
       window.scrollTo({ top: 0 });
@@ -112,9 +107,6 @@ export function QuoteFlow() {
             ) : (
               <>
                 {q.lines.map((l) => {
-                  const a = avail?.[l.product.id];
-                  const badge = availabilityBadge(a);
-                  const short = a && l.qty > a.available;
                   return (
                     <div key={l.product.id} className="qline">
                       <Picture variant="tile" alt="" label="Photo" style={{ width: "100%", aspectRatio: "1", borderRadius: 14 }} />
@@ -123,11 +115,6 @@ export function QuoteFlow() {
                         <p className="small muted" style={{ margin: "2px 0 0" }}>
                           {[l.product.size, priceLabel(l.product.price)].filter(Boolean).join(" · ")}
                         </p>
-                        {badge && (
-                          <p className="small" style={{ margin: "2px 0 0", fontWeight: 600, color: short || badge.tone === "out" ? "var(--red-text)" : "var(--ok)" }}>
-                            {short ? (a!.available === 0 ? "Booked out for your dates" : `Only ${a!.available} free for your dates`) : badge.label}
-                          </p>
-                        )}
                         {l.product.accessories?.map((x) => (
                           <p key={x.name} className="small muted" style={{ margin: "2px 0 0" }}>
                             + {x.qty * l.qty} × {x.name.toLowerCase()} included automatically
@@ -172,11 +159,6 @@ export function QuoteFlow() {
                   {q.dates ? "Change" : "Add dates"}
                 </button>
               </p>
-              {issues.length > 0 && (
-                <p className="notice notice--warn" style={{ margin: 0 }}>
-                  {issues.length} {issues.length === 1 ? "item is" : "items are"} short for your dates. You can still send the request and we&apos;ll suggest alternatives.
-                </p>
-              )}
               <div>
                 {SHOP.showPrices && (
                   <div className="sum">
@@ -359,12 +341,13 @@ export function QuoteFlow() {
             Request sent
           </h1>
           <p className="lead">
-            Thanks {sent.name}. Your reference is <b>{sent.ref}</b> and we&apos;ve emailed you a copy. What happens next:
+            Thanks {sent.name}. Your reference is <b>{sent.ref}</b>
+            {sent.emailed ? <> and we&apos;ve emailed you a copy</> : null}. What happens next:
           </p>
           <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
-            <li>Our team checks stock for {sent.dates} and prices any &ldquo;on request&rdquo; items.</li>
-            <li>We add delivery and the damage waiver, then email your quote within {SHOP.quoteTurnaround}.</li>
-            <li>Accept the quote and we&apos;ll lock in your booking and send the invoice.</li>
+            <li>Our team reviews your list for {sent.dates} and prices any &ldquo;on request&rdquo; items.</li>
+            <li>We add delivery and the damage waiver, then send your quote within {SHOP.quoteTurnaround}.</li>
+            <li>Happy with it? We lock in your booking and send the invoice.</li>
           </ol>
           <div className="row">
             <Link href="/work" className="btn btn--ink">Get inspired by our work</Link>

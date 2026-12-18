@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/config/site";
-import { PRODUCTS } from "@/data/catalog";
+import { getCatalog } from "@/lib/catalog";
 import { WORK } from "@/data/work";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products } = await getCatalog();
   const pages = ["", "/hire", "/hire/production", "/work", "/services", "/about", "/contact"];
   return [
     ...pages.map((p) => ({ url: `${SITE.url}${p}` })),
     ...WORK.map((w) => ({ url: `${SITE.url}/work/${w.slug}` })),
-    ...PRODUCTS.filter((p) => p.department !== "production").map((p) => ({ url: `${SITE.url}/hire/item/${p.slug}` })),
+    ...products.filter((p) => p.department !== "production").map((p) => ({ url: `${SITE.url}/hire/item/${p.slug}` })),
   ];
 }

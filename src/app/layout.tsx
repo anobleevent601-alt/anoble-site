@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.name} · Event theming, styling and prop hire, Brisbane`, template: `%s · ${SITE.name}` },
   description:
-    "Event management, theming, set design and builds, staging, lighting and prop hire. Browse our hire stock, check availability for your dates and request a quote.",
+    "Event management, theming, set design and builds, staging, lighting and prop hire. Browse our hire stock and request a quote.",
   robots: LAUNCH.live ? undefined : { index: false, follow: false },
 };
 

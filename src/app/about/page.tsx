@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const FAQS = [
-  ["Do I pay online?", "No. You send a quote request, our team checks stock and sends you a quote. Accept it and we send the invoice."],
+  ["Do I pay online?", "No. You send a quote request, our team reviews it and sends you a quote. Accept it and we send the invoice."],
   ["Is there a bond?", SHOP.bond === null ? "No bond. A damage waiver is added to your quote by our team." : `A bond of ${money(SHOP.bond)} applies.`],
   ["How is hire priced?", `Prices are ${SHOP.rateLabel}, which covers a ${SHOP.rateExplainer.replace(", ex GST", "")}. Prices are ${SHOP.pricesIncludeGst ? "inc" : "ex"} GST.`],
   ["Why do some items say “Price on request”?", "Some pieces are priced per job. Add them to your quote and we'll price them for you."],
