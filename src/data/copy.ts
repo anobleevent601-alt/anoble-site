@@ -144,7 +144,6 @@ export const TEAM: Person[] = [
       "Leo has spent decades on theatre props and scenic art. A musician and artist, he has opened four art galleries.",
     ],
   },
-  { name: "Amy", role: "[Role to come]", bio: ["[Bio to come from Jodie.]"] },
   { name: "Darryn", role: "Head Carpenter", bio: ["[Bio to come from Jodie.]"] },
 ];
 

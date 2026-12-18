@@ -36,7 +36,7 @@ async function getPosts(limit: number): Promise<Post[]> {
   }
 }
 
-export async function InstagramFeed({ limit = 8 }: { limit?: number }) {
+export async function InstagramFeed({ limit = 12 }: { limit?: number }) {
   const posts = await getPosts(limit);
   return (
     <section className="stack" style={{ ["--gap" as string]: "24px" }} aria-labelledby="ig-h">

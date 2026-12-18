@@ -11,6 +11,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/activations" },
 };
 
+/** Rotating 3D showcase at the top. Swap labels for real photos as they arrive. */
+const SHOWCASE = [
+  { t: "Brand pop-up", k: "Activation", img: "Activation photo 1" },
+  { t: "Expo stand", k: "Exhibition", img: "Activation photo 2" },
+  { t: "Product launch", k: "Launch", img: "Activation photo 3" },
+  { t: "Festival bar", k: "Sponsorship", img: "Activation photo 4" },
+  { t: "Giant props", k: "Installation", img: "Activation photo 5" },
+  { t: "Sampling space", k: "Brand experience", img: "Activation photo 6" },
+  { t: "Touring set", k: "Roadshow", img: "Activation photo 7" },
+  { t: "Photo moment", k: "Installation", img: "Activation photo 8" },
+];
+
 const TYPES = [
   { t: "Pop-ups and retail", d: "Short-run shops and branded spaces that feel permanent, built to bump in overnight." },
   { t: "Product launches", d: "Reveal moments, staging and theming that put the product at the centre of the room." },
@@ -60,13 +72,17 @@ export default function ActivationsPage() {
         </div>
       </section>
 
-      <section className="wrap" style={{ paddingBottom: 40 }}>
-        <div className="act-gallery">
-          <Picture alt="" label="Activation photo 1 (wide)" />
-          <Picture alt="" label="Activation photo 2" />
-          <Picture alt="" label="Activation photo 3" />
-          <Picture alt="" label="Activation photo 4" />
-          <Picture alt="" label="Activation photo 5" />
+      <section className="ring-stage" aria-label="Activations we've built">
+        <div className="ring" style={{ ["--n" as string]: SHOWCASE.length }}>
+          {SHOWCASE.map((c, i) => (
+            <figure key={c.t} className="ring__card" style={{ ["--i" as string]: i }}>
+              <Picture alt={c.t} label={c.img} variant="dark" style={{ position: "absolute", inset: 0, borderRadius: 0 }} />
+              <figcaption>
+                <span className="eyebrow" style={{ color: "rgba(255,255,255,.8)" }}>{c.k}</span>
+                <span className="h h--m">{c.t}</span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 
