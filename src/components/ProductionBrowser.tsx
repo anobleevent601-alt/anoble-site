@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Category, Product } from "@/lib/rms/types";
 import { Picture } from "./Picture";
 import { toCartProduct, useQuote } from "./QuoteProvider";
+import { Turnstile, humanToken, resetTurnstile } from "./Turnstile";
 
 export function ProductionBrowser({ products, groups }: { products: Product[]; groups: Category[] }) {
   const { enquiry, toggleEnquiry, clearEnquiry, dates } = useQuote();
@@ -27,6 +28,7 @@ export function ProductionBrowser({ products, groups }: { products: Product[]; g
       notes: f.get("notes") || undefined,
       productIds: enquiry.map((p) => p.id),
       website: f.get("website"), // honeypot
+      human: humanToken(f),
     };
     try {
       const r = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -36,6 +38,7 @@ export function ProductionBrowser({ products, groups }: { products: Product[]; g
       setStatus("sent");
       clearEnquiry();
     } catch (err) {
+      resetTurnstile();
       setError(err instanceof Error ? err.message : "Something went wrong");
       setStatus("error");
     }
@@ -110,7 +113,8 @@ export function ProductionBrowser({ products, groups }: { products: Product[]; g
                 What&apos;s happening? Speeches, band, DJ, awards…
                 <textarea name="notes" />
               </label>
-              <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
+              <Turnstile />
+          <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
               {error && <p className="field" role="alert" style={{ gridColumn: "1 / -1", color: "var(--red-text)", margin: 0 }}>{error}</p>}
               <div style={{ gridColumn: "1 / -1" }}>
                 <button className="btn btn--red" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send enquiry"}</button>

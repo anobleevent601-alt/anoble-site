@@ -104,6 +104,11 @@ textarea {
 
 /* ---------- type ---------- */
 
+/* no orphans: balance headings, keep the last line of a paragraph from being one word */
+h1, h2, h3, .h, .title { text-wrap: balance; }
+p, li, .lead, .small { text-wrap: pretty; }
+
+
 .title {
   /* the page's main title: the only place Bricolage is used */
   font-family: var(--font-display);
@@ -625,13 +630,174 @@ legend {
 }
 .marquee__track {
   display: flex;
-  gap: 40px;
   width: max-content;
-  animation: mq 26s linear infinite;
-  font-size: clamp(28px, 3.4vw, 44px);
+  animation: mq 40s linear infinite;
+  font-size: clamp(24px, 3vw, 40px);
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   white-space: nowrap;
+}
+.marquee__set {
+  display: flex;
+}
+.marquee__item {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(18px, 2.2vw, 32px);
+  padding-right: clamp(18px, 2.2vw, 32px);
+}
+.marquee__star {
+  font-size: 0.55em;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee__track,
+  .logos__track {
+    animation: none;
+  }
+}
+
+/* ---------- full-size home hero ---------- */
+
+.hero {
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  min-height: min(86vh, 860px);
+  display: flex;
+  align-items: flex-end;
+  background: var(--cherry);
+}
+.hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero__img--ph {
+  background: linear-gradient(135deg, #3a2a2c, #14090b 70%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 24px 28px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.6) 100%);
+  pointer-events: none;
+}
+.hero__body {
+  position: relative;
+  z-index: 1;
+  padding: clamp(28px, 4vw, 56px);
+}
+.btn--glass {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(6px);
+}
+.btn--glass:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.chip--red {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ---------- service cards ---------- */
+
+.svc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 24px 56px;
+  border-radius: var(--r-lg);
+  background: var(--warm);
+  min-height: 240px;
+  transition: background 0.3s, color 0.3s;
+}
+.svc:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.svc__go {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  font-size: 22px;
+  transition: transform 0.3s var(--ease);
+}
+.svc:hover .svc__go {
+  transform: translateX(8px);
+  color: var(--red);
+}
+
+/* ---------- partner logos ---------- */
+
+.logos {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.logos__track {
+  display: flex;
+  width: max-content;
+  animation: mq var(--dur, 120s) linear infinite;
+}
+.logos:hover .logos__track {
+  animation-play-state: paused;
+}
+.logos__set {
+  display: flex;
+  align-items: center;
+}
+.logo-tile {
+  flex: 0 0 auto;
+  width: 168px;
+  height: 92px;
+  margin-right: 16px;
+  border-radius: var(--r-md);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 22px;
+}
+.logo-tile img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.75;
+  transition: filter 0.3s, opacity 0.3s;
+}
+.logo-tile:hover img {
+  filter: none;
+  opacity: 1;
+}
+.logo-tile span {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #555;
+}
+.logo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.logo-wall .logo-tile {
+  background: var(--warm);
+  width: auto;
+  margin: 0;
 }
 
 /* ---------- slide-out quote panel ---------- */
@@ -877,4 +1043,132 @@ legend {
 }
 .grid.grid--fit {
   grid-template-columns: repeat(auto-fit, minmax(min(var(--min, 260px), 100%), 1fr));
+}
+
+.ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ticks li {
+  padding-left: 26px;
+  position: relative;
+  font-weight: 500;
+}
+.ticks li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  color: var(--red);
+  font-size: 13px;
+  top: 3px;
+}
+
+/* ---------- activations ---------- */
+
+.act-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: clamp(140px, 18vw, 240px);
+  gap: 12px;
+}
+.act-gallery > :first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+@media (max-width: 720px) {
+  .act-gallery {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.act-type {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--cherry-2);
+}
+.howto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+}
+.howto li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 2px solid var(--ink);
+  padding-top: 16px;
+}
+
+/* ---------- team ---------- */
+
+.person {
+  display: flex;
+  flex-direction: column;
+}
+.person__bio summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 4px 0;
+  list-style: none;
+}
+.person__bio summary::after {
+  content: " +";
+  color: var(--red);
+}
+.person__bio[open] summary::after {
+  content: " −";
+}
+.person__bio p {
+  margin: 8px 4px 0;
+}
+
+/* ---------- instagram ---------- */
+
+.ig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr));
+  gap: 10px;
+}
+.ig-tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #d9d6d2;
+}
+.ig-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease);
+}
+.ig-tile:hover img {
+  transform: scale(1.04);
+}
+.ig-tile--ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #555;
+}
+.ig-tile__badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
 }

@@ -128,10 +128,3 @@ export const WORK: CaseStudy[] = [
   },
 ];
 
-export const SERVICES = [
-  { slug: "event-management", t: "Event management", d: "Planning, suppliers and run sheets, on the day and every day before it." },
-  { slug: "theming", t: "Theming + set design", d: "Concepts, renders and builds that turn a room into a world." },
-  { slug: "staging", t: "Staging + lighting", d: "Stages, truss, lighting and production for any venue size." },
-  { slug: "activations", t: "Activations", d: "Brand experiences people stop for, photograph and share." },
-  { slug: "scenery-makers", t: "Scenery Makers", d: "Our sister company for theatrical and large-scale builds." },
-];

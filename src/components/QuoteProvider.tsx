@@ -27,8 +27,6 @@ type Ctx = State & {
   setDates: (d: EventDates | null) => void;
   panelOpen: boolean;
   setPanelOpen: (b: boolean) => void;
-  datesOpen: boolean;
-  setDatesOpen: (b: boolean) => void;
   lastAdded: string[];
 };
 
@@ -50,7 +48,6 @@ export function QuoteProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>({ lines: [], enquiry: [], dates: null });
   const [ready, setReady] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [datesOpen, setDatesOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState<string[]>([]);
 
   useEffect(() => {
@@ -108,11 +105,9 @@ export function QuoteProvider({ children }: { children: React.ReactNode }) {
       setDates: (dates) => setState((s) => ({ ...s, dates })),
       panelOpen,
       setPanelOpen,
-      datesOpen,
-      setDatesOpen,
       lastAdded,
     }),
-    [state, ready, panelOpen, datesOpen, lastAdded, addMany],
+    [state, ready, panelOpen, lastAdded, addMany],
   );
 
   return <QuoteCtx.Provider value={value}>{children}</QuoteCtx.Provider>;

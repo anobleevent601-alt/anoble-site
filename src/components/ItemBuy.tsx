@@ -3,38 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SHOP } from "@/config/site";
-import { formatDates } from "@/lib/format";
 import type { Product } from "@/lib/rms/types";
 import { toCartProduct, useQuote } from "./QuoteProvider";
 
 /** Quantity and "Add to quote" on the item page. No stock levels are shown. */
 export function ItemBuy({ product }: { product: Product }) {
-  const { add, dates, setDatesOpen, lines } = useQuote();
+  const { add, lines } = useQuote();
   const [qty, setQty] = useState(1);
   const inQuote = lines.find((l) => l.product.id === product.id);
   const max = SHOP.maxQtyPerLine;
 
-  const openDates = () => {
-    setDatesOpen(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   return (
     <div className="stack" style={{ ["--gap" as string]: "16px" }}>
-      <div className="notice notice--grey">
-        <span>
-          {dates ? (
-            <>
-              Quoting for <b>{formatDates(dates, "long")}</b>.{" "}
-            </>
-          ) : (
-            <>Add your event dates and we&apos;ll put them on your quote. </>
-          )}
-          <button onClick={openDates} style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", cursor: "pointer" }}>
-            {dates ? "Change dates" : "Set dates"}
-          </button>
-        </span>
-      </div>
 
       {product.accessories?.length ? (
         <p style={{ margin: 0, fontSize: 14 }}>

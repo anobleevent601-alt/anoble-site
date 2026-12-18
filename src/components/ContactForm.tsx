@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Turnstile, humanToken, resetTurnstile } from "./Turnstile";
 
 export function ContactForm({ about }: { about?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
@@ -23,12 +24,14 @@ export function ContactForm({ about }: { about?: string }) {
         budget: f.get("budget") || undefined,
         notes: `${f.get("service")}\n${f.get("notes")}`,
         website: f.get("website"),
+        human: humanToken(f),
       }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (!r?.ok) {
       setError(j.error ?? "Something went wrong. Please call us instead.");
       setStatus("idle");
+      resetTurnstile();
       return;
     }
     setRef(j.reference);
@@ -50,12 +53,12 @@ export function ContactForm({ about }: { about?: string }) {
       <label className="field">Phone<input name="phone" type="tel" autoComplete="tel" /></label>
       <label className="field">
         What do you need?
-        <select name="service" defaultValue={about ? "Hire question" : "Theming and set design"}>
-          <option>Event management</option>
-          <option>Theming and set design</option>
-          <option>Staging and lighting</option>
-          <option>Brand activation</option>
+        <select name="service" defaultValue={about ? "Hire question" : "Creative and event styling"}>
+          <option>Creative and event styling</option>
+          <option>Production, staging and audio visual</option>
           <option>Exhibition stand</option>
+          <option>Brand activation</option>
+          <option>Event strategy and management</option>
           <option>Hire question</option>
           <option>Something else</option>
         </select>
@@ -77,6 +80,7 @@ export function ContactForm({ about }: { about?: string }) {
         <textarea name="notes" required defaultValue={about ? `About: ${about}\n` : ""} />
       </label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
+      <Turnstile />
       {error && <p role="alert" style={{ gridColumn: "1 / -1", color: "var(--red-text)", margin: 0 }}>{error}</p>}
       <div style={{ gridColumn: "1 / -1" }}>
         <button className="btn btn--red" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send brief"}</button>

@@ -4,13 +4,14 @@ import { Picture } from "@/components/Picture";
 import { SITE } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Contact: start a project",
-  description: "Tell us about your event, or visit our warehouse in Meadowbrook.",
+  title: "Contact A Noble Event: Start Your Event Project in Brisbane",
+  alternates: { canonical: "/contact" },
+  description: "Tell us about your event, or visit our warehouse in Brisbane.",
 };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ about?: string }> }) {
   const { about } = await searchParams;
-  const addr = `${SITE.address.line1}, ${SITE.address.suburb} ${SITE.address.state} ${SITE.address.postcode}`;
+  const addr = SITE.location.label;
   return (
     <>
       <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 48, padding: "40px var(--gutter) 64px" }}>
@@ -32,10 +33,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <h2 className="h h--l">
               Visit the <span className="acc">warehouse</span>
             </h2>
-            <p style={{ margin: 0 }}>{addr}</p>
-            <p className="small muted" style={{ margin: 0 }}>[Opening hours. Visits by appointment?]</p>
-            <a className="btn btn--ink" style={{ alignSelf: "flex-start" }} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`} rel="noopener">
-              Get directions ↗
+            <p style={{ margin: 0 }}>{addr}. Visits are by appointment: call us and we&apos;ll send the address.</p>
+            <a className="btn btn--ink" style={{ alignSelf: "flex-start" }} href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`}>
+              Call {SITE.phone}
             </a>
           </div>
           <Picture alt="" label="Warehouse photo or map" style={{ flex: "1 1 420px", aspectRatio: "16 / 9" }} />

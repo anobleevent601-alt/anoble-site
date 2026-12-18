@@ -1,34 +1,119 @@
 import type { Metadata } from "next";
+import { LogoWall } from "@/components/Partners";
 import { Picture } from "@/components/Picture";
 import { DELIVERY_ZONES, PICKUP, SHOP, SITE } from "@/config/site";
+import { ABOUT, ANTI_SLAVERY, CLIENTS, SUSTAINABILITY, TEAM, TEAM_INTRO } from "@/data/copy";
 import { money } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "About, hire terms and FAQs",
-  description: "Meet the A Noble Event team in Meadowbrook, and read our hire terms, delivery zones and FAQs.",
+  title: "About A Noble Event: Brisbane Event Management and Production Team",
+  description:
+    "Meet the A Noble Event team: 270 years of combined experience in event management, styling, production and fabrication in Brisbane. Plus our clients, sustainability commitment, hire terms and FAQs.",
+  alternates: { canonical: "/about" },
 };
 
 const FAQS = [
   ["Do I pay online?", "No. You send a quote request, our team reviews it and sends you a quote. Accept it and we send the invoice."],
+  ["Is everything on the site available?", "Everything on the site can be quoted. Our team confirms your items and dates when they send your quote."],
   ["Is there a bond?", SHOP.bond === null ? "No bond. A damage waiver is added to your quote by our team." : `A bond of ${money(SHOP.bond)} applies.`],
   ["How is hire priced?", `Prices are ${SHOP.rateLabel}, which covers a ${SHOP.rateExplainer.replace(", ex GST", "")}. Prices are ${SHOP.pricesIncludeGst ? "inc" : "ex"} GST.`],
-  ["Why do some items say “Price on request”?", "Some pieces are priced per job. Add them to your quote and we'll price them for you."],
-  ["Can I see stock before I hire?", `Yes. Book a time to visit the warehouse at ${SITE.address.line1}, ${SITE.address.suburb}.`],
-  ["Can you set it all up?", "Yes. Choose “Delivery with set-up” on your quote and we'll quote trucks, crew and install."],
+  ["Why do some items say \u201cPrice on request\u201d?", "Some pieces are priced per job. Add them to your quote and we'll price them for you."],
+  ["Can I see stock before I hire?", "Yes. Book a time to visit our Brisbane warehouse and we'll send you the address."],
+  ["Can you set it all up?", "Yes. Choose \u201cDelivery with set-up\u201d on your quote and we'll quote trucks, crew and install."],
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 40, alignItems: "flex-end", padding: "40px var(--gutter) 56px" }}>
-        <div style={{ flex: "1 1 480px" }} className="stack">
+      <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 48, alignItems: "flex-start", padding: "40px var(--gutter) 56px" }}>
+        <div style={{ flex: "1 1 520px" }} className="stack">
           <h1 className="title">About us</h1>
-          <p className="lead">
-            [Jodie&apos;s story: how A Noble Event started, the team, and the warehouse in Meadowbrook. Two or three short paragraphs.]
+          <p className="lead">{ABOUT[0]}</p>
+          {ABOUT.slice(1).map((p, i) => (
+            <p key={i} style={{ margin: 0, maxWidth: 640 }}>{p}</p>
+          ))}
+          <p style={{ margin: 0 }}>
+            Our sister company, <a href={SITE.sisterCompany.url} style={{ textDecoration: "underline" }}>{SITE.sisterCompany.name}</a>, builds theatrical sets and large-scale scenery.
           </p>
-          <p style={{ margin: 0 }}>Our sister company, {SITE.sisterCompany.name}, builds theatrical sets and large-scale scenery.</p>
         </div>
-        <Picture alt="" label="Team in the warehouse" style={{ flex: "1 1 420px", aspectRatio: "4 / 3" }} />
+        <Picture alt="" label="Event photo gallery (Jodie to pick shots)" style={{ flex: "1 1 400px", aspectRatio: "4 / 5" }} />
+      </section>
+
+      <section id="team" className="round panel-warm" style={{ scrollMarginTop: 100 }}>
+        <div className="wrap section stack" style={{ ["--gap" as string]: "32px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 40 }}>
+            <h2 className="h h--xl" style={{ flex: "1 1 280px" }}>
+              Team <span className="acc">Noble</span>
+            </h2>
+            <div className="stack" style={{ flex: "2 1 520px" }}>
+              {TEAM_INTRO.map((p, i) => (
+                <p key={i} style={{ margin: 0 }}>{p}</p>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid--fit" style={{ ["--min" as string]: "250px" }}>
+            {TEAM.map((m) => (
+              <article key={m.name} className="person">
+                <Picture alt={m.name} label={`${m.name} headshot`} style={{ aspectRatio: "4 / 5" }} />
+                <div className="stack" style={{ ["--gap" as string]: "4px", padding: "14px 4px 0" }}>
+                  <h3 className="h h--m" style={{ margin: 0 }}>{m.name}</h3>
+                  <p className="eyebrow eyebrow--red" style={{ letterSpacing: ".04em" }}>{m.role}</p>
+                </div>
+                <details className="person__bio">
+                  <summary>Read bio</summary>
+                  {m.bio.map((b, i) => (
+                    <p key={i} className="small">{b}</p>
+                  ))}
+                </details>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="clients" className="wrap section stack" style={{ ["--gap" as string]: "32px", scrollMarginTop: 100 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 40 }}>
+          <h2 className="h h--xl" style={{ flex: "1 1 280px" }}>
+            Our <span className="acc">clients</span>
+          </h2>
+          <div className="stack" style={{ flex: "2 1 520px" }}>
+            {CLIENTS.map((p, i) => (
+              <p key={i} style={{ margin: 0 }}>{p}</p>
+            ))}
+          </div>
+        </div>
+        <LogoWall />
+      </section>
+
+      <section id="sustainability" className="round panel-cherry" style={{ scrollMarginTop: 100 }}>
+        <div className="wrap section" style={{ display: "flex", flexWrap: "wrap", gap: 40 }}>
+          <div className="stack" style={{ flex: "1 1 320px" }}>
+            <h2 className="h h--l">
+              Sustainability <span className="acc">commitment</span>
+            </h2>
+            <p style={{ margin: 0, color: "#ddd" }}>{SUSTAINABILITY.intro}</p>
+          </div>
+          <div className="stack" style={{ flex: "2 1 520px" }}>
+            {SUSTAINABILITY.points.map(([t, d]) => (
+              <div key={t} style={{ borderTop: "1px solid var(--cherry-line)", paddingTop: 14 }}>
+                <p style={{ margin: 0, fontWeight: 600 }}>{t}</p>
+                <p className="small" style={{ margin: "4px 0 0", color: "#ccc" }}>{d}</p>
+              </div>
+            ))}
+            <p style={{ margin: "8px 0 0", color: "#ddd" }}>{SUSTAINABILITY.close}</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="anti-slavery" className="wrap section" style={{ display: "flex", flexWrap: "wrap", gap: 40, scrollMarginTop: 100 }}>
+        <h2 className="h h--l" style={{ flex: "1 1 280px" }}>
+          Our commitment to <span className="acc">anti-slavery</span>
+        </h2>
+        <div className="stack" style={{ flex: "2 1 520px" }}>
+          {ANTI_SLAVERY.map((p, i) => (
+            <p key={i} style={{ margin: 0 }}>{p}</p>
+          ))}
+        </div>
       </section>
 
       <section id="hire-terms" className="round panel-warm" style={{ scrollMarginTop: 100 }}>

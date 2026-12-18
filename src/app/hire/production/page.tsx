@@ -6,7 +6,8 @@ import { listCategories, listProducts } from "@/lib/catalog";
 export const revalidate = 900;
 
 export const metadata: Metadata = {
-  title: "Production hire: audio, lighting, vision, staging",
+  title: "Staging, Lighting and Audio Visual Hire Brisbane",
+  alternates: { canonical: "/hire/production" },
   description: "Shortlist audio, lighting, vision, staging and rigging, and our production team scopes crew, power and transport for your venue.",
 };
 

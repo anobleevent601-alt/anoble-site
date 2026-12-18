@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { ItemBuy } from "@/components/ItemBuy";
 import { Picture } from "@/components/Picture";
 import { ProductCard } from "@/components/ProductCard";
-import { SHOP } from "@/config/site";
+import { SHOP, SITE } from "@/config/site";
 import { WORK } from "@/data/work";
 import { money } from "@/lib/format";
 import { getCatalog, getProduct, listCategories, listProducts } from "@/lib/catalog";
+import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 900;
 export const dynamicParams = true;
@@ -20,7 +21,14 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).slug);
-  return p ? { title: `${p.name} hire`, description: p.description ?? `Hire ${p.name} for your event in Brisbane.` } : {};
+  return p
+    ? {
+        title: `${p.name} Hire Brisbane`,
+        description: p.description ?? `Hire ${p.name} for your event in Brisbane and South East Queensland. Add it to a quote online.`,
+        alternates: { canonical: `/hire/item/${p.slug}` },
+        openGraph: p.images?.[0] ? { images: [p.images[0]] } : undefined,
+      }
+    : {};
 }
 
 export default async function ItemPage({ params }: Props) {
@@ -38,8 +46,45 @@ export default async function ItemPage({ params }: Props) {
   const seenAt = WORK.filter((w) => w.look.some((l) => l.productSlug === product.slug));
   const gallery = ["Main photo (from Current RMS)", "Side angle", "Detail", "At an event"];
 
+  const url = `${SITE.url}/hire/item/${product.slug}`;
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: product.description ?? `${product.name} for event hire in Brisbane.`,
+      image: product.images.length ? product.images : undefined,
+      sku: product.id,
+      category: cat?.name,
+      brand: { "@type": "Brand", name: SITE.name },
+      offers:
+        product.price !== null
+          ? {
+              "@type": "Offer",
+              url,
+              priceCurrency: "AUD",
+              price: product.price.toFixed(2),
+              availability: "https://schema.org/InStock",
+              businessFunction: "http://purl.org/goodrelations/v1#LeaseOut",
+              seller: { "@id": `${SITE.url}/#business` },
+            }
+          : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
+        { "@type": "ListItem", position: 2, name: "Event hire", item: `${SITE.url}/hire` },
+        ...(cat ? [{ "@type": "ListItem", position: 3, name: cat.name, item: `${SITE.url}/hire?group=${cat.slug}` }] : []),
+        { "@type": "ListItem", position: cat ? 4 : 3, name: product.name, item: url },
+      ],
+    },
+  ];
+
   return (
     <>
+      <JsonLd data={ld} />
       <section className="wrap stack" style={{ ["--gap" as string]: "20px", paddingTop: 24, paddingBottom: 56 }}>
         <p className="crumbs">
           <Link href="/">Home</Link> / <Link href="/hire">Styling</Link> / <Link href={`/hire?group=${product.category}`}>{cat?.name}</Link>
@@ -80,7 +125,7 @@ export default async function ItemPage({ params }: Props) {
               {[
                 ["Size", product.size ?? "Ask us"],
                 ["Group", cat?.name ?? ""],
-                ["Delivery", "Van from $60 by area, or pick up in Meadowbrook"],
+                ["Delivery", "Van from $60 by area, or pick up in Brisbane"],
                 ["Damage waiver", SHOP.damageWaiver.mode === "percent" ? `${SHOP.damageWaiver.percent}% of hire` : "Added to your quote by our team"],
               ].map(([k, v]) => (
                 <div key={k} className="sum">

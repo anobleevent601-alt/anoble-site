@@ -49,6 +49,9 @@ const styling: Seed[] = [
   { id: "1021", name: "Cocktail bar, white gloss", category: "furniture", size: "1800mm(w)", price: 160, stock: 3, themes: [], colours: ["White"] },
   { id: "1022", name: "Giant candy cane", category: "christmas", size: "1500mm(h)", price: 25, stock: 8, themes: ["Christmas"], colours: ["Red", "White"] },
   { id: "1023", name: "Disco ball, 500mm", category: "decor", size: "500mm dia", price: 30, stock: 5, themes: ["Neon", "Great Gatsby"], colours: ["Silver"] },
+  { id: "1025", name: "Giant Easter egg, pastel", category: "props", size: "1200mm(h)", price: 45, stock: 4, themes: ["Easter"], colours: ["White"] },
+  { id: "1026", name: "Bunny ear arch", category: "backdrops", size: "2400mm(h)", price: 140, stock: 1, themes: ["Easter", "Garden Party"], colours: ["White"] },
+  { id: "1027", name: "Set build: castle facade", category: "flats", size: "4800mm × 3000mm", price: null, stock: 1, themes: [], colours: [], tags: ["set-build"] },
   { id: "1024", name: "Painted flat, Parisian street", category: "flats", size: "2400mm × 1200mm", price: null, stock: 6, themes: [], colours: [], accessories: [{ name: "French brace", qty: 1 }] },
 ];
 

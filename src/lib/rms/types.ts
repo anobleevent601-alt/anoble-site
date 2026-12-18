@@ -24,7 +24,8 @@ export type Product = {
   price: number | null;
   /** Quantity held in RMS. Not shown on the site (client wants everything quotable). */
   stock?: number;
-  themes: string[]; // from "web" tags in RMS
+  themes: string[]; // from theme:<Name> tags in RMS
+  tags?: string[]; // raw RMS tags, used for hide rules
   colours: string[];
   accessories?: { name: string; qty: number }[]; // RMS default accessories
   images: string[]; // empty = placeholder tile

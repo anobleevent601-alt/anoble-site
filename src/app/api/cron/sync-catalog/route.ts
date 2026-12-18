@@ -1,7 +1,7 @@
 import { head, put } from "@vercel/blob";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { SNAPSHOT_PATH } from "@/lib/catalog";
+import { applyRules, SNAPSHOT_PATH } from "@/lib/catalog";
 import { fetchCatalogFromRms, rmsConfigured } from "@/lib/rms/current-rms";
 import type { Catalog } from "@/lib/rms/types";
 
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
 
   let fresh: Catalog;
   try {
-    fresh = await fetchCatalogFromRms();
+    fresh = applyRules(await fetchCatalogFromRms());
   } catch (err) {
     console.error("[sync] Current RMS unavailable, keeping last good copy:", (err as Error).message);
     return NextResponse.json({ kept: "last good copy", error: (err as Error).message }, { status: 503 });

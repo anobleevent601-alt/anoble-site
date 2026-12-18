@@ -7,7 +7,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { products } = await getCatalog();
-  const pages = ["", "/hire", "/hire/production", "/work", "/services", "/about", "/contact"];
+  const pages = ["", "/services", "/activations", "/hire", "/hire/production", "/work", "/about", "/contact"];
   return [
     ...pages.map((p) => ({ url: `${SITE.url}${p}` })),
     ...WORK.map((w) => ({ url: `${SITE.url}/work/${w.slug}` })),

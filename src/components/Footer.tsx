@@ -11,12 +11,13 @@ export function Footer() {
             <span style={{ marginTop: 8 }}>{SITE.tagline}.</span>
           </div>
           <div className="stack" style={{ ["--gap" as string]: "6px" }}>
-            <b style={{ color: "#fff" }}>Visit the warehouse</b>
+            <b style={{ color: "#fff" }}>Get in touch</b>
             <span>
-              {SITE.address.line1}, {SITE.address.suburb} {SITE.address.state} {SITE.address.postcode}
+              {SITE.location.label}
             </span>
             <a href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`}>{SITE.phone}</a>
             {SITE.email && <a href={`mailto:${SITE.email}`}>{SITE.email}</a>}
+            <Link href="/contact">Contact us</Link>
           </div>
           <div className="stack" style={{ ["--gap" as string]: "6px" }}>
             <b style={{ color: "#fff" }}>Hire</b>
@@ -29,6 +30,9 @@ export function Footer() {
             <b style={{ color: "#fff" }}>Studio</b>
             <Link href="/work">Our work</Link>
             <Link href="/services">Services</Link>
+            <Link href="/activations">Activations</Link>
+            <Link href="/about">About us</Link>
+            <Link href="/about#sustainability">Sustainability</Link>
             <a href={SITE.social.instagram} rel="noopener">Instagram</a>
             <a href={SITE.social.facebook} rel="noopener">Facebook</a>
           </div>

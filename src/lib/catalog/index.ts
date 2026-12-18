@@ -2,6 +2,7 @@ import "server-only";
 import { BlobNotFoundError, head } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import { activeSeasons, CATALOG_RULES } from "@/config/site";
 import { SAMPLE_CATALOG } from "@/data/catalog";
 import type { Catalog, Product } from "@/lib/rms/types";
 
@@ -49,8 +50,28 @@ const loadSnapshot = unstable_cache(
   { revalidate: REVALIDATE_SECONDS, tags: ["catalog"] },
 );
 
+/** Drops anything Tony doesn't want for hire (set build groups, no-web tags). Applied on every read and in the sync. */
+export function applyRules(c: Catalog): Catalog {
+  const lc = (x: string) => x.trim().toLowerCase();
+  const badGroups = new Set(CATALOG_RULES.excludedGroups.map(lc));
+  const badTags = new Set(CATALOG_RULES.excludedTags.map(lc));
+  const categories = c.categories.filter((g) => !badGroups.has(lc(g.name)));
+  const keep = new Set(categories.map((g) => g.slug));
+  const products = c.products.filter((p) => keep.has(p.category) && !(p.tags ?? []).some((t) => badTags.has(lc(t))));
+  return { ...c, categories, products };
+}
+
 /** The catalogue for this request (saved Current RMS copy, else the bundled sample). */
-export const getCatalog = cache(async (): Promise<Catalog> => (await loadSnapshot()) ?? SAMPLE_CATALOG);
+export const getCatalog = cache(async (): Promise<Catalog> => applyRules((await loadSnapshot()) ?? SAMPLE_CATALOG));
+
+/** Theme filter list: themes in use, seasonal ones that are on right now first, then by number of products. */
+export function themesFor(products: Product[]) {
+  const counts = new Map<string, number>();
+  for (const p of products) for (const t of p.themes) counts.set(t, (counts.get(t) ?? 0) + 1);
+  const seasonal = activeSeasons().map((s) => s.theme).filter((t) => counts.has(t));
+  const rest = [...counts.entries()].filter(([t]) => !seasonal.includes(t)).sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  return [...seasonal, ...rest];
+}
 
 export async function listCategories(department?: string) {
   const { categories } = await getCatalog();

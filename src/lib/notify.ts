@@ -25,8 +25,8 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
   return { ok: res.ok, logged: false };
 }
 
-/** Team inbox (Tony) comes only from the QUOTE_INBOX env var, so no address is in the code. */
-export const teamInbox = () => process.env.QUOTE_INBOX ?? "";
+/** Where quote requests and enquiries go (Nia, 18 Dec 2026). Server-only, never sent to the browser. QUOTE_INBOX overrides it. */
+export const teamInbox = () => process.env.QUOTE_INBOX || "info@anobleevent.com.au";
 
 /** Short reference for the customer and the team, e.g. WEB-261218-4K7Q. */
 export function newReference() {

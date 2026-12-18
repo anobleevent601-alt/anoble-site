@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DELIVERY_ZONES, PICKUP, SHOP } from "@/config/site";
 import { formatDates, money, priceLabel, zoneForPostcode } from "@/lib/format";
 import { CheckIcon } from "./icons";
 import { Picture } from "./Picture";
 import { useQuote } from "./QuoteProvider";
+import { Turnstile, humanToken, resetTurnstile } from "./Turnstile";
 
 type Step = 1 | 2 | 3;
 type DeliveryKind = "van" | "install" | "pickup";
 
 const STEPS = ["Quote list", "Event details", "Sent"];
+const DRAFT_KEY = "ane-draft-id";
 
 export function QuoteFlow() {
   const q = useQuote();
@@ -26,6 +28,56 @@ export function QuoteFlow() {
 
   const zone = kind === "van" ? zoneForPostcode(postcode) : null;
 
+  // "You left something in your quote" reminder (one email, opt-out by unticking).
+  const [remind, setRemind] = useState(true);
+  const draftId = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    draftId.current = localStorage.getItem(DRAFT_KEY);
+    const restore = new URLSearchParams(window.location.search).get("restore");
+    if (!restore || !q.ready) return;
+    window.history.replaceState(null, "", "/quote");
+    fetch(`/api/quote/draft?id=${encodeURIComponent(restore)}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j.lines?.length) return;
+        draftId.current = restore;
+        localStorage.setItem(DRAFT_KEY, restore);
+        const have = new Set(q.lines.map((l) => l.product.id));
+        q.addMany(j.lines.filter((l: { product: { id: string } }) => !have.has(l.product.id)));
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q.ready]);
+
+  async function saveDraft() {
+    const f = formRef.current;
+    if (!f || !remind || !q.lines.length) return;
+    const email = (f.elements.namedItem("email") as HTMLInputElement | null)?.value.trim();
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+    const name = (f.elements.namedItem("name") as HTMLInputElement | null)?.value.trim() || undefined;
+    const r = await fetch("/api/quote/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: draftId.current ?? undefined, email, name, lines: q.lines.map((l) => ({ id: l.product.id, qty: l.qty })) }),
+    }).catch(() => null);
+    const j = r?.ok ? await r.json().catch(() => ({})) : {};
+    if (j.id) {
+      draftId.current = j.id;
+      localStorage.setItem(DRAFT_KEY, j.id);
+    }
+  }
+
+  function toggleRemind(on: boolean) {
+    setRemind(on);
+    if (!on && draftId.current) {
+      fetch(`/api/quote/draft?id=${draftId.current}`, { method: "DELETE" }).catch(() => {});
+      draftId.current = null;
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  }
+
   const totals = useMemo(() => {
     const priced = q.lines.filter((l) => l.product.price !== null);
     const hire = priced.reduce((a, l) => a + (l.product.price ?? 0) * l.qty, 0);
@@ -39,18 +91,19 @@ export function QuoteFlow() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!q.dates) {
-      setError("Add your event dates first (top of the page).");
-      q.setDatesOpen(true);
-      window.scrollTo({ top: 0 });
+    const f = new FormData(e.currentTarget);
+    const event = String(f.get("eventDate") || "");
+    const dates = { start: String(f.get("bumpIn") || event), event, end: String(f.get("bumpOut") || event) };
+    if (!event || dates.start > event || dates.end < event) {
+      setError("Check your dates: bump-in must be on or before the event, and bump-out on or after it.");
       return;
     }
-    const f = new FormData(e.currentTarget);
+    q.setDates(dates);
     setSending(true);
     setError("");
     const body = {
       contact: { name: f.get("name"), company: f.get("company") || undefined, email: f.get("email"), phone: f.get("phone") },
-      dates: q.dates,
+      dates,
       event: {
         type: f.get("type"),
         guests: f.get("guests") || undefined,
@@ -63,16 +116,21 @@ export function QuoteFlow() {
       lines: q.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
       attachments: files.map((x) => ({ name: x.name, size: x.size })),
       website: f.get("website"), // honeypot
+      human: humanToken(f),
+      draftId: draftId.current ?? undefined,
     };
     try {
       const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Something went wrong. Please try again or call us.");
-      setSent({ ref: j.reference, name: String(f.get("name")).split(" ")[0], dates: formatDates(q.dates, "long"), emailed: !!j.emailed });
+      setSent({ ref: j.reference, name: String(f.get("name")).split(" ")[0], dates: formatDates(dates, "long"), emailed: !!j.emailed });
       q.clear();
+      localStorage.removeItem(DRAFT_KEY);
+      draftId.current = null;
       setStep(3);
       window.scrollTo({ top: 0 });
     } catch (err) {
+      resetTurnstile();
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSending(false);
@@ -153,12 +211,7 @@ export function QuoteFlow() {
           {q.lines.length > 0 && (
             <aside className="panel-warm stack" style={{ flex: "1 1 340px", borderRadius: 24, padding: 28, ["--gap" as string]: "14px", position: "sticky", top: 96 }}>
               <h2 className="h h--m">Estimate</h2>
-              <p className="small" style={{ margin: 0 }}>
-                {q.dates ? <>{formatDates(q.dates, "long")} · one event rate </> : <>No event dates yet. </>}
-                <button onClick={() => { q.setDatesOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", cursor: "pointer" }}>
-                  {q.dates ? "Change" : "Add dates"}
-                </button>
-              </p>
+              <p className="small" style={{ margin: 0 }}>One event rate. Dates go in on the next step.</p>
               <div>
                 {SHOP.showPrices && (
                   <div className="sum">
@@ -237,28 +290,29 @@ export function QuoteFlow() {
       )}
 
       {step === 2 && (
-        <form onSubmit={submit} className="stack" style={{ maxWidth: 880, ["--gap" as string]: "28px" }}>
+        <form ref={formRef} onSubmit={submit} className="stack" style={{ maxWidth: 880, ["--gap" as string]: "28px" }}>
           <h1 className="title">
             Event details
           </h1>
-          {!q.dates && (
-            <button type="button" className="notice notice--warn" style={{ border: 0, cursor: "pointer", textAlign: "left" }} onClick={() => { q.setDatesOpen(true); window.scrollTo({ top: 0 }); }}>
-              Add your event dates before sending →
-            </button>
-          )}
           <fieldset>
             <legend>Contact</legend>
             <div className="fields">
-              <label className="field">Full name<input name="name" required autoComplete="name" /></label>
+              <label className="field">Full name<input name="name" required autoComplete="name" onBlur={saveDraft} /></label>
               <label className="field">Company <span className="hint">(optional)</span><input name="company" autoComplete="organization" /></label>
-              <label className="field">Email<input name="email" type="email" required autoComplete="email" /></label>
+              <label className="field">Email<input name="email" type="email" required autoComplete="email" onBlur={saveDraft} /></label>
               <label className="field">Phone<input name="phone" type="tel" required autoComplete="tel" /></label>
             </div>
-            <p className="small muted" style={{ margin: 0 }}>We match you to your existing account by email, so returning clients don&apos;t start from scratch.</p>
+            <label className="check small" style={{ margin: 0 }}>
+              <input type="checkbox" checked={remind} onChange={(e) => toggleRemind(e.target.checked)} />
+              Save my list and email me one reminder if I don&apos;t finish
+            </label>
           </fieldset>
           <fieldset>
             <legend>Event</legend>
             <div className="fields">
+              <label className="field">Event date<input name="eventDate" type="date" required min={new Date().toISOString().slice(0, 10)} defaultValue={q.dates?.event} /></label>
+              <label className="field">Bump-in or delivery date <span className="hint">(if different)</span><input name="bumpIn" type="date" defaultValue={q.dates?.start} /></label>
+              <label className="field">Bump-out or collection date <span className="hint">(if different)</span><input name="bumpOut" type="date" defaultValue={q.dates?.end} /></label>
               <label className="field">
                 Event type
                 <select name="type">
@@ -323,6 +377,7 @@ export function QuoteFlow() {
               I&apos;ve read the <Link href="/about#hire-terms" target="_blank" style={{ textDecoration: "underline" }}>hire terms</Link>. I understand this is a quote request, not a booking.
             </span>
           </label>
+          <Turnstile />
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
           {error && <p className="notice notice--warn" role="alert" style={{ margin: 0 }}>{error}</p>}
           <div className="row">

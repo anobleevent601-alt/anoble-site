@@ -4,6 +4,8 @@ import { SHOP } from "@/config/site";
 import { formatDates, money, zoneForPostcode } from "@/lib/format";
 import { getProductsById } from "@/lib/catalog";
 import { newReference, sendEmail, teamInbox } from "@/lib/notify";
+import { NOT_HUMAN, verifyHuman } from "@/lib/turnstile";
+import { deleteDraft, draftsEnabled, validId } from "@/lib/drafts";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -31,6 +33,8 @@ const Body = z.object({
   lines: z.array(z.object({ productId: z.string().max(40), qty: z.number().int().min(1).max(SHOP.maxQtyPerLine) })).min(1).max(150),
   attachments: z.array(z.object({ name: z.string().max(200), size: z.number() })).max(5).optional(),
   website: z.string().optional().nullable(), // honeypot
+  human: z.string().max(4000).optional(), // Turnstile token
+  draftId: z.string().max(40).optional(),
 });
 
 export async function POST(req: Request) {
@@ -44,8 +48,9 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check the form: some details are missing or invalid.", issues: parsed.error.issues.map((i) => i.path.join(".")) }, { status: 422 });
   }
-  const { website, ...data } = parsed.data;
+  const { website, human, draftId, ...data } = parsed.data;
   if (website) return NextResponse.json({ reference: "WEB-0000" }); // bot: pretend success
+  if (!(await verifyHuman(human, req.headers.get("x-forwarded-for")?.split(",")[0]))) return NextResponse.json({ error: NOT_HUMAN }, { status: 400 });
 
   // Never trust prices or zones from the browser: re-read them from the saved catalogue.
   const products = await getProductsById(data.lines.map((l) => l.productId));
@@ -101,5 +106,6 @@ export async function POST(req: Request) {
   if (!team.ok) {
     return NextResponse.json({ error: "We couldn't send your request just now. Please try again, or call us." }, { status: 502 });
   }
+  if (validId(draftId) && draftsEnabled()) await deleteDraft(draftId); // sent, so no reminder
   return NextResponse.json({ reference: result.reference, emailed: customer.ok && !customer.logged });
 }

@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatDates } from "@/lib/format";
 import type { Category, Product } from "@/lib/rms/types";
-import { CalendarIcon, SearchIcon } from "./icons";
+import { SearchIcon } from "./icons";
 import { ProductCard } from "./ProductCard";
-import { useQuote } from "./QuoteProvider";
 
 const COLOURS: Record<string, string> = {
   Black: "#111",
@@ -34,14 +32,16 @@ export function ShopBrowser({
   initialGroup,
   initialTheme,
   themes,
+  season,
 }: {
   products: Product[];
   groups: Category[];
   initialGroup?: string;
   initialTheme?: string;
   themes: string[];
+  /** Seasonal push that is on right now (from SEASONS in config). */
+  season?: { theme: string; headline: string };
 }) {
-  const { dates, setDatesOpen } = useQuote();
   const [group, setGroup] = useState(initialGroup ?? "all");
   const [q, setQ] = useState("");
   const [themeSel, setThemeSel] = useState<string[]>(initialTheme ? [initialTheme] : []);
@@ -68,9 +68,12 @@ export function ShopBrowser({
     if (sort === "price-asc") list = [...list].sort((a, b) => price(a) - price(b));
     if (sort === "price-desc") list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "featured") list = [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
+    if (sort === "featured") {
+      const score = (p: Product) => (season && p.themes.includes(season.theme) ? 2 : 0) + (p.featured ? 1 : 0);
+      list = [...list].sort((a, b) => score(b) - score(a));
+    }
     return list;
-  }, [products, group, q, themeSel, colourSel, bands, sort]);
+  }, [products, group, q, themeSel, colourSel, bands, sort, season]);
 
   const pickGroup = (slug: string) => {
     setGroup(slug);
@@ -90,24 +93,18 @@ export function ShopBrowser({
   return (
     <>
       <div className="wrap stack" style={{ ["--gap" as string]: "18px", paddingTop: 8 }}>
-        <div className="row panel-ink" style={{ padding: "12px 16px", borderRadius: 12, gap: 12 }}>
-          <CalendarIcon size={18} />
-          <span style={{ fontSize: 14, flex: "1 1 260px" }}>
-            {dates ? (
-              <>
-                Quoting for <b>{formatDates(dates, "long")}</b>{" "}
-              </>
-            ) : (
-              <>Add your event dates and we&apos;ll put them on your quote. </>
-            )}
-            <button
-              onClick={() => { setDatesOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-              style={{ background: "none", border: 0, color: "#ff8a9b", textDecoration: "underline", cursor: "pointer", padding: 0 }}
-            >
-              {dates ? "Change" : "Set dates"}
+        {season && (
+          <div className="row between panel-red" style={{ padding: "14px 20px", borderRadius: 16, gap: 12 }}>
+            <span style={{ fontSize: 16, fontWeight: 600 }}>
+              {season.headline}. Shop the {season.theme} edit.
+            </span>
+            <button className="btn btn--white btn--sm" aria-pressed={themeSel.includes(season.theme)} onClick={() => setThemeSel(themeSel.includes(season.theme) ? [] : [season.theme])}>
+              {themeSel.includes(season.theme) ? "Show everything" : `See ${season.theme}`}
             </button>
-          </span>
-          <label className="row" style={{ gap: 8, background: "#fff", color: "var(--ink)", padding: "0 14px", minHeight: 42, borderRadius: 999, flex: "0 1 340px" }}>
+          </div>
+        )}
+        <div className="row">
+          <label className="row" style={{ gap: 8, background: "var(--tile)", color: "var(--ink)", padding: "0 16px", minHeight: 48, borderRadius: 999, flex: "1 1 340px", maxWidth: 560 }}>
             <SearchIcon />
             <span className="sr-only">Search hire stock</span>
             <input

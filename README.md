@@ -20,15 +20,24 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
   - If Current RMS is down, or returns an empty or much smaller list, the sync stops and the last good copy stays.
   - `src/lib/catalog/` reads that saved copy (cached 15 minutes). Until the first sync, it uses the sample catalogue in `src/data/catalog.ts`.
   - `src/lib/rms/current-rms.ts`: the Current RMS mapping, stubbed until the API key arrives.
+  - `CATALOG_RULES` in `src/config/site.ts` hides set build stock (whole RMS groups, or products tagged `no-web` / `set-build`). Tag convention in RMS: `web`, `theme:<Name>`, `colour:<Name>`, `featured`, `no-web`.
+  - `SEASONS` in `src/config/site.ts` pushes a theme to the front for a date window (Easter, EOFY, Halloween, Melbourne Cup, Christmas).
+- `src/data/copy.ts`: site copy from Jodie's notes (services, about, team, clients, sustainability, anti-slavery).
+- `src/data/partners.ts`: partner and client logos (files in `public/partners/`). Add a logo by dropping the file in and adding one line.
 - `src/data/work.ts`: case studies (placeholders).
+- `HOME_HERO` in `src/config/site.ts`: the full-size home page photo (to come).
 - `src/components/QuoteProvider.tsx`: quote list, production shortlist and event dates, saved in the browser.
-- API routes: `/api/quote` (validates, re-reads prices from the saved catalogue, emails the team and a confirmation to the customer), `/api/enquiry` (production shortlist and "start a project" briefs).
+- API routes: `/api/quote` (validates, re-reads prices from the saved catalogue, emails the team and a confirmation to the customer), `/api/enquiry` (production shortlist, "start a project" briefs and activation custom quotes).
+- Bot check: Cloudflare Turnstile on every form (`src/components/Turnstile.tsx`, verified in `src/lib/turnstile.ts`). Off until both Turnstile keys are set.
+- Unfinished quote reminder: when a customer types their email on the quote form (box ticked by default, they can untick), `/api/quote/draft` saves their list to Blob `drafts/`. `/api/cron/quote-reminders` (daily, 9am Brisbane) sends one reminder email after 24 hours with a restore link (`/quote?restore=<id>`). Sending the quote deletes the draft; drafts are removed after 14 days.
+- Instagram: `src/components/InstagramFeed.tsx` under Our work. Reads `INSTAGRAM_FEED_URL` (a JSON feed from a service such as Behold.so), refreshed hourly; placeholder tiles link to the profile until it's set.
+- SEO: keyword titles and canonicals per page, Organization/LocalBusiness JSON-LD in the layout, Product + Breadcrumb JSON-LD on item pages, `og.png`, sitemap.
 
 ## Environment variables
 
 | Name | What |
 | --- | --- |
-| `QUOTE_INBOX` | Team email that receives quote requests and enquiries (Tony) |
+| `QUOTE_INBOX` | Overrides the team inbox for quotes and enquiries (default info@anobleevent.com.au) |
 | `RESEND_API_KEY` | Email sending. Without it, emails are only logged |
 | `EMAIL_FROM` | e.g. `A Noble Event <quotes@anobleevent.com.au>` (domain must be verified in Resend) |
 | `CURRENT_RMS_SUBDOMAIN` | Their Current RMS subdomain |
@@ -37,11 +46,15 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 | `CRON_SECRET` | Any long random string; Vercel sends it to the sync job |
 | `NEXT_PUBLIC_SITE_LIVE` | `true` at launch. Until then every page is `noindex` and shows a preview banner |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (bot check on forms) |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key |
+| `INSTAGRAM_FEED_URL` | JSON feed URL for the Instagram grid (e.g. Behold.so) |
 
 ## Still to do
 
 - Real photos (all images are labelled placeholders) and case study copy.
 - Current RMS mapping in `fetchCatalogFromRms()` once the API key arrives; "web" tag to choose online stock.
 - File uploads on the quote form are listed by name only; storing them needs blob storage (e.g. Vercel Blob).
-- Hire terms, About copy, opening hours, social links.
+- Hire terms, opening hours, home hero photo, team headshots, bios for Amy and Darryn.
+- Logos for AWS, Dark Horse and Coca-Cola; transparent versions of logos with solid backgrounds.
 - Phase 2: accounts, saved quotes, trade pricing.
