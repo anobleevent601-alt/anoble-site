@@ -41,7 +41,7 @@ export default async function Home() {
           )}
           <div className="hero__body">
             <p className="eyebrow" style={{ color: "rgba(255,255,255,.85)", marginBottom: 18 }}>Full-service event consultants</p>
-            <h1 className="title title--hero" style={{ color: "#fff", lineHeight: 0.84 }}>
+            <h1 className="title title--hero" style={{ color: "#fff" }}>
               We build
               <br />
               <span style={{ color: "var(--red)" }}>worlds.</span>
