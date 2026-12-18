@@ -142,10 +142,16 @@ p, li, .lead, .small { text-wrap: pretty; }
   font-size: clamp(38px, 5.2vw, 80px);
   line-height: 0.92;
 }
+/* card titles and small subheadings stay in Manrope to break up the Bricolage headings */
+.h--m,
+.h--s {
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
 .h--m {
-  font-size: clamp(24px, 2.6vw, 36px);
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 .h--s {
   font-size: 24px;
@@ -700,7 +706,8 @@ legend {
 .hero__body {
   position: relative;
   z-index: 1;
-  padding: clamp(28px, 4vw, 56px);
+  width: 100%;
+  padding-block: clamp(28px, 4vw, 56px);
 }
 .btn--glass {
   background: rgba(255, 255, 255, 0.14);
@@ -1222,4 +1229,10 @@ legend {
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 999px;
+}
+/* hero spans like the rounded panels; its text lines up with the page content */
+.hero__body.wrap {
+  padding-inline: max(20px, calc(var(--gutter) - clamp(8px, 1.5vw, 20px)));
+  margin: 0;
+  max-width: none;
 }

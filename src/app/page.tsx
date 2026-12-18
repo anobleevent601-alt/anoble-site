@@ -30,7 +30,7 @@ export default async function Home() {
 
   return (
     <>
-      <div className="wrap" style={{ paddingTop: 8 }}>
+      <div style={{ margin: "8px clamp(8px, 1.5vw, 20px) 0" }}>
         <section className="hero">
           {HOME_HERO.src ? (
             <img className="hero__img" src={HOME_HERO.src} alt={HOME_HERO.alt} fetchPriority="high" />
@@ -39,7 +39,7 @@ export default async function Home() {
               <span>Full-size hero photo (from Jodie)</span>
             </div>
           )}
-          <div className="hero__body">
+          <div className="hero__body wrap">
             <p className="eyebrow" style={{ color: "rgba(255,255,255,.85)", marginBottom: 18 }}>Full-service event consultants</p>
             <h1 className="title title--hero" style={{ color: "#fff" }}>
               We build
