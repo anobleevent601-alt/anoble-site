@@ -69,8 +69,9 @@ export const PARTNERS: Partner[] = [
   { name: "Netflix", file: "netflix.webp" },
   { name: "Queensland Health", file: "queensland-health.webp" },
   { name: "Western Star", file: "western-star.webp" },
-  // Added by Jodie (Dec 2026). Logos to come: drop the file in /public/partners/ and set file.
-  { name: "AWS", file: null, home: false },
+  // Added by Jodie (Dec 2026).
+  { name: "AWS", file: "aws.webp" },
+  { name: "Coca-Cola", file: "coca-cola.webp" },
+  // TODO(client): which Dark Horse? Logo to come: drop the file in /public/partners/ and set file.
   { name: "Dark Horse", file: null, home: false },
-  { name: "Coca-Cola", file: null, home: false },
 ];
