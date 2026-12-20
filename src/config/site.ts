@@ -99,8 +99,7 @@ export const CATALOG_RULES = {
   /**
    * Current RMS product groups never shown for hire (set build stock, per Tony).
    * A name also hides its sub-groups: "Set Build" hides "Set Build - Paint" etc.
-   * Real group names as of 20 Dec 2026. TODO(client): confirm Complex Set,
-   * Set Components, Consumables, FabFrame Part, Saftey, Tattersall's Christmas.
+   * Real group names as of 20 Dec 2026, confirmed by Nia.
    */
   excludedGroups: ["Set Build", "Complex Set", "Set Components", "Consumables", "FabFrame Part"],
   excludedTags: ["no-web", "set-build"],
