@@ -13,6 +13,7 @@
   --cherry-muted: #b9a9ab;
   --warm: #f3f1ee;
   --tile: #f4f3f1;
+  --photo-tile: #f3f1ee;
   --line: #e7e4e0;
   --muted: #555;
   --ok: #1f6b2a;
@@ -375,12 +376,17 @@ p, li, .lead, .small { text-wrap: pretty; }
   background: var(--cherry-2);
   color: var(--cherry-muted);
 }
+/* Product photos: every photo shown whole (never cropped), centred in the
+   same square-ish tile with even padding. multiply blends white photo
+   backgrounds into the tile, so mixed Current RMS photos look like a set. */
 .ph--tile {
-  background: var(--tile);
+  background: var(--photo-tile);
 }
 .ph--tile img {
   object-fit: contain;
-  padding: 10%;
+  padding: 9%;
+  mix-blend-mode: multiply;
+  filter: saturate(1.05) contrast(1.03);
 }
 
 /* ---------- header ---------- */

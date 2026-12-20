@@ -93,12 +93,14 @@ export default async function ItemPage({ params }: Props) {
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "999 1 520px", minWidth: 0 }} className="stack">
-            <Picture variant="tile" src={product.images[0]} alt={product.name} label={gallery[0]} style={{ aspectRatio: "4 / 3", fontSize: 14 }} />
+            <Picture variant="tile" src={product.images[0]} alt={product.name} label={gallery[0]} style={{ aspectRatio: "1", fontSize: 14, maxWidth: 640 }} />
+            {product.images.length > 1 || !product.images.length ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12 }}>
               {gallery.map((g, i) => (
                 <Picture key={g} variant="tile" alt="" label={g} src={product.images[i]} style={{ aspectRatio: "1", fontSize: 11, outline: i === 0 ? "2px solid var(--red)" : "none", outlineOffset: -2 }} />
               ))}
             </div>
+            ) : null}
           </div>
           <div style={{ flex: "1 1 360px" }} className="stack">
             <div>
