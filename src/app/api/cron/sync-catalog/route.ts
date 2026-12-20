@@ -2,7 +2,7 @@ import { head, put } from "@vercel/blob";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { applyRules, SNAPSHOT_PATH } from "@/lib/catalog";
-import { fetchCatalogFromRms, fetchRawProducts, mapProducts, rmsConfigured } from "@/lib/rms/current-rms";
+import { copyImagesToBlob, fetchCatalogFromRms, fetchRawProducts, mapProducts, rmsConfigured } from "@/lib/rms/current-rms";
 import type { Catalog } from "@/lib/rms/types";
 
 /**
@@ -61,6 +61,9 @@ export async function GET(req: Request) {
     console.error(`[sync] refused: ${fresh.products.length} products vs ${previousCount} before`);
     return NextResponse.json({ kept: "last good copy", reason: "product count dropped too far" }, { status: 409 });
   }
+
+  // Photos: Current RMS links expire, so keep our own copies.
+  fresh = await copyImagesToBlob(fresh);
 
   await put(SNAPSHOT_PATH, JSON.stringify(fresh), {
     access: "public",

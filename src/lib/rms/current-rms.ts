@@ -1,4 +1,5 @@
 import "server-only";
+import { list, put } from "@vercel/blob";
 import { CATALOG_RULES } from "@/config/site";
 import type { Catalog, Category, Department, Product } from "./types";
 
@@ -63,6 +64,18 @@ type RmsPage = {
 
 const lc = (x: string) => x.trim().toLowerCase();
 
+/** RMS sends some names HTML-escaped ("Exhibition &amp; Display") and with double spaces. */
+function clean(x: string) {
+  return x
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function slugify(x: string) {
   return x
     .toLowerCase()
@@ -110,29 +123,30 @@ export function mapProducts(raw: RmsProduct[], now = new Date(), opts = { requir
     const tags = (p.tag_list ?? []).map((t) => t.trim()).filter(Boolean);
     if (opts.requireWebTag && !tags.some((t) => lc(t) === "web")) continue;
 
-    const groupName = p.product_group?.name?.trim() || "Other";
+    const groupName = clean(p.product_group?.name ?? "") || "Other";
     const category = slugify(groupName) || "other";
     if (!groups.has(category)) {
       groups.set(category, { slug: category, name: groupName, department: departmentFor(groupName), blurb: "" });
     }
 
-    let slug = slugify(p.name) || `item-${p.id}`;
+    const name = clean(p.name);
+    let slug = slugify(name) || `item-${p.id}`;
     if (usedSlugs.has(slug)) slug = `${slug}-${p.id}`;
     usedSlugs.add(slug);
 
     const image = p.icon?.url || p.icon?.thumb_url;
     const accessories = (p.accessories ?? [])
       .filter((a) => a.related_name)
-      .map((a) => ({ name: a.related_name!, qty: Math.max(1, Number(a.quantity) || 1) }));
+      .map((a) => ({ name: clean(a.related_name!), qty: Math.max(1, Number(a.quantity) || 1) }));
 
     products.push({
       id: String(p.id),
       slug,
-      name: p.name.trim(),
+      name,
       department: groups.get(category)!.department,
       category,
       description: p.description?.trim() || undefined,
-      size: sizeFrom(p.name),
+      size: sizeFrom(name),
       price: priceFrom(p),
       themes: tagValues(tags, "theme"),
       colours: tagValues(tags, "colour"),
@@ -146,6 +160,55 @@ export function mapProducts(raw: RmsProduct[], now = new Date(), opts = { requir
   const used = new Set(products.map((p) => p.category));
   const categories = [...groups.values()].filter((g) => used.has(g.slug)).sort((a, b) => a.name.localeCompare(b.name));
   return { syncedAt: now.toISOString(), source: "current-rms", categories, products };
+}
+
+/* ---------- Images ---------- */
+
+/**
+ * Current RMS image links are signed and stop working after about 90 minutes,
+ * so the sync copies each product photo into our own Vercel Blob storage once
+ * and the site links to that copy. A photo is copied again only when it
+ * changes in Current RMS (new icon id or file name).
+ */
+export async function copyImagesToBlob(c: Catalog): Promise<Catalog> {
+  const have = new Map<string, string>();
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: "catalog/images/", cursor, limit: 1000 });
+    for (const b of page.blobs) have.set(b.pathname, b.url);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+
+  const products: Product[] = [];
+  for (const p of c.products) {
+    const images: string[] = [];
+    for (const src of p.images) {
+      const m = src.match(/\/icons\/(\d+)\/original\/([^?]+)/);
+      if (!m) continue;
+      const file = decodeURIComponent(m[2]).toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      const path = `catalog/images/${p.id}-${m[1]}-${file}`;
+      let url = have.get(path);
+      if (!url) {
+        try {
+          const res = await fetch(src, { signal: AbortSignal.timeout(20_000) });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const saved = await put(path, await res.arrayBuffer(), {
+            access: "public",
+            addRandomSuffix: false,
+            allowOverwrite: true,
+            contentType: res.headers.get("content-type") ?? undefined,
+          });
+          url = saved.url;
+        } catch (err) {
+          console.warn(`[sync] photo for ${p.name} not copied:`, (err as Error).message);
+          continue; // shows the placeholder tile until the next sync
+        }
+      }
+      images.push(url);
+    }
+    products.push({ ...p, images });
+  }
+  return { ...c, products };
 }
 
 /* ---------- Fetch ---------- */

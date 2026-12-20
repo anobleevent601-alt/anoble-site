@@ -96,8 +96,13 @@ export const LAUNCH = {
  *   no-web        - hide this product even if tagged web
  */
 export const CATALOG_RULES = {
-  /** Current RMS product groups never shown for hire (set build and scenery stock, per Tony). TODO(client): confirm exact group names. */
-  excludedGroups: ["Set Build", "Set Construction", "Scenery", "Workshop"],
+  /**
+   * Current RMS product groups never shown for hire (set build stock, per Tony).
+   * A name also hides its sub-groups: "Set Build" hides "Set Build - Paint" etc.
+   * Real group names as of 20 Dec 2026. TODO(client): confirm Complex Set,
+   * Set Components, Consumables, FabFrame Part, Saftey, Tattersall's Christmas.
+   */
+  excludedGroups: ["Set Build", "Complex Set", "Set Components", "Consumables", "FabFrame Part"],
   excludedTags: ["no-web", "set-build"],
   /** Only products tagged "web" in Current RMS go online. Set false to bring in every active product (for a first look). */
   requireWebTag: true,

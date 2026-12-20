@@ -55,7 +55,9 @@ export function applyRules(c: Catalog): Catalog {
   const lc = (x: string) => x.trim().toLowerCase();
   const badGroups = new Set(CATALOG_RULES.excludedGroups.map(lc));
   const badTags = new Set(CATALOG_RULES.excludedTags.map(lc));
-  const categories = c.categories.filter((g) => !badGroups.has(lc(g.name)));
+  // "Set Build" also hides "Set Build - Paint", "Set Build - Steel" and so on.
+  const hiddenGroup = (name: string) => [...badGroups].some((b) => lc(name) === b || lc(name).startsWith(`${b} - `));
+  const categories = c.categories.filter((g) => !hiddenGroup(g.name));
   const keep = new Set(categories.map((g) => g.slug));
   const products = c.products.filter((p) => keep.has(p.category) && !(p.tags ?? []).some((t) => badTags.has(lc(t))));
   return { ...c, categories, products };
