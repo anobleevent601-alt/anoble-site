@@ -100,7 +100,7 @@ function priceFrom(p: RmsProduct): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
 
-export function mapProducts(raw: RmsProduct[], now = new Date()): Catalog {
+export function mapProducts(raw: RmsProduct[], now = new Date(), opts = { requireWebTag: CATALOG_RULES.requireWebTag }): Catalog {
   const groups = new Map<string, Category>();
   const products: Product[] = [];
   const usedSlugs = new Set<string>();
@@ -108,7 +108,7 @@ export function mapProducts(raw: RmsProduct[], now = new Date()): Catalog {
   for (const p of raw) {
     if (p.active === false || p.accessory_only) continue;
     const tags = (p.tag_list ?? []).map((t) => t.trim()).filter(Boolean);
-    if (CATALOG_RULES.requireWebTag && !tags.some((t) => lc(t) === "web")) continue;
+    if (opts.requireWebTag && !tags.some((t) => lc(t) === "web")) continue;
 
     const groupName = p.product_group?.name?.trim() || "Other";
     const category = slugify(groupName) || "other";
