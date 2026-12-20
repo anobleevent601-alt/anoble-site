@@ -99,6 +99,17 @@ export const CATALOG_RULES = {
   /** Current RMS product groups never shown for hire (set build and scenery stock, per Tony). TODO(client): confirm exact group names. */
   excludedGroups: ["Set Build", "Set Construction", "Scenery", "Workshop"],
   excludedTags: ["no-web", "set-build"],
+  /** Only products tagged "web" in Current RMS go online. Set false to bring in every active product (for a first look). */
+  requireWebTag: true,
+  /**
+   * Which site department a Current RMS product group belongs to. Matched by
+   * words in the group name; anything unmatched is styling.
+   * TODO(client): check against their real group names after the first sync.
+   */
+  departmentByGroup: {
+    production: ["audio", "sound", "lighting", "vision", "video", "led", "screen", "projector", "staging", "stage", "rigging", "truss", "power", "av"],
+    exhibition: ["exhibition", "expo", "display", "booth", "shell scheme"],
+  } as Record<"production" | "exhibition", string[]>,
 };
 
 /**
