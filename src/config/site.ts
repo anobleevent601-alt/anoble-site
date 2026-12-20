@@ -89,7 +89,7 @@ export const LAUNCH = {
 /**
  * Catalogue rules applied to everything synced from Current RMS.
  * The team manages these with tags on each product in Current RMS:
- *   web           - product appears on the site (anything without it is ignored)
+ *   web           - only used if requireWebTag is true
  *   theme:<Name>  - theme filter, e.g. theme:Hollywood, theme:Easter
  *   colour:<Name> - colour filter, e.g. colour:Gold
  *   featured      - shown first in "Featured" sort
@@ -104,8 +104,11 @@ export const CATALOG_RULES = {
    */
   excludedGroups: ["Set Build", "Complex Set", "Set Components", "Consumables", "FabFrame Part"],
   excludedTags: ["no-web", "set-build"],
-  /** Only products tagged "web" in Current RMS go online. Set false to bring in every active product (for a first look). */
-  requireWebTag: true,
+  /**
+   * false: every active product goes online except the hidden groups and tags above
+   * (Nia, 20 Dec 2026: tagging "web" one by one is too slow). true: only products tagged "web".
+   */
+  requireWebTag: false,
   /**
    * Which site department a Current RMS product group belongs to. Matched by
    * words in the group name; anything unmatched is styling.
