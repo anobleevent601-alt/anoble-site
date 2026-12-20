@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+const PAGE = 48;
 import type { Category, Product } from "@/lib/rms/types";
 import { SearchIcon } from "./icons";
 import { ProductCard } from "./ProductCard";
@@ -48,6 +50,7 @@ export function ShopBrowser({
   const [colourSel, setColourSel] = useState<string[]>([]);
   const [bands, setBands] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>("featured");
+  const [limit, setLimit] = useState(PAGE);
 
   const colours = useMemo(() => [...new Set(products.flatMap((p) => p.colours))].filter((c) => c in COLOURS), [products]);
 
@@ -69,11 +72,15 @@ export function ShopBrowser({
     if (sort === "price-desc") list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "featured") {
-      const score = (p: Product) => (season && p.themes.includes(season.theme) ? 2 : 0) + (p.featured ? 1 : 0);
+      const score = (p: Product) =>
+        (season && p.themes.includes(season.theme) ? 4 : 0) + (p.featured ? 2 : 0) + (p.images.length ? 1 : 0);
       list = [...list].sort((a, b) => score(b) - score(a));
     }
     return list;
   }, [products, group, q, themeSel, colourSel, bands, sort, season]);
+
+  // Back to the first page whenever the filters change.
+  useEffect(() => setLimit(PAGE), [group, q, themeSel, colourSel, bands, sort]);
 
   const pickGroup = (slug: string) => {
     setGroup(slug);
@@ -184,11 +191,19 @@ export function ShopBrowser({
           </div>
           {shown.length ? (
             <div className="grid" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
-              {shown.map((p) => (
+              {shown.slice(0, limit).map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
-          ) : (
+          ) : null}
+          {shown.length > limit ? (
+            <div className="row" style={{ justifyContent: "center", paddingTop: 8 }}>
+              <button className="btn btn--ink" onClick={() => setLimit(limit + PAGE)}>
+                Show more ({shown.length - limit} left)
+              </button>
+            </div>
+          ) : null}
+          {shown.length ? null : (
             <div className="notice notice--grey" style={{ flexDirection: "column", alignItems: "flex-start" }}>
               <b>Nothing matches those filters.</b>
               <span>Try fewer filters, or ask us: we hold far more stock than is online.</span>

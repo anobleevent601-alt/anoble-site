@@ -16,6 +16,8 @@ export const dynamicParams = true;
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
+  // Review copies read Current RMS live; build item pages on first visit instead.
+  if (process.env.VERCEL_ENV === "preview") return [];
   return (await getCatalog()).products.filter((p) => p.department !== "production").map((p) => ({ slug: p.slug }));
 }
 

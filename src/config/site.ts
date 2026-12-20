@@ -21,7 +21,7 @@ export const SITE = {
 } as const;
 
 export const SHOP = {
-  /** TODO(client): show hire prices to everyone, or hide them ("Price on request" everywhere)? */
+  /** Show hire prices (Nia, 20 Dec 2026: show for now; may change if the client asks). */
   showPrices: true,
 
   /** Label for items with no price in Current RMS (~370 items are $0). */

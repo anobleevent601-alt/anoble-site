@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { activeSeasons, CATALOG_RULES } from "@/config/site";
 import { SAMPLE_CATALOG } from "@/data/catalog";
+import { fetchCatalogFromRms, rmsConfigured } from "@/lib/rms/current-rms";
 import type { Catalog, Product } from "@/lib/rms/types";
 
 /**
@@ -63,8 +64,49 @@ export function applyRules(c: Catalog): Catalog {
   return { ...c, categories, products };
 }
 
-/** The catalogue for this request (saved Current RMS copy, else the bundled sample). */
-export const getCatalog = cache(async (): Promise<Catalog> => applyRules((await loadSnapshot()) ?? SAMPLE_CATALOG));
+/**
+ * Review copies only (Vercel preview deployments): with no saved copy yet,
+ * read Current RMS directly and keep it in memory for 30 minutes (RMS photo
+ * links last ~90). Too big for the Next data cache, hence memory.
+ * The live site never does this; it only uses the saved copy.
+ */
+let preview: { at: number; data: Promise<Catalog | null> } | null = null;
+/** Product id -> current signed RMS photo link (review copies only). */
+const previewPhotos = new Map<string, string>();
+
+function loadLivePreview(): Promise<Catalog | null> {
+  if (process.env.VERCEL_ENV !== "preview" || !rmsConfigured()) return Promise.resolve(null);
+  if (!preview || Date.now() - preview.at > 30 * 60_000) {
+    preview = {
+      at: Date.now(),
+      // Pages link to /api/rms-photo/<id>, which redirects to a fresh RMS link,
+      // so photos never expire and pages stay small.
+      data: fetchCatalogFromRms()
+        .then((c) => {
+          previewPhotos.clear();
+          for (const p of c.products) if (p.images[0]) previewPhotos.set(p.id, p.images[0]);
+          return { ...c, products: c.products.map((p) => ({ ...p, images: p.images.length ? [`/api/rms-photo/${p.id}`] : [] })) };
+        })
+        .catch((err) => {
+        console.warn("[catalog] preview read of Current RMS failed:", (err as Error).message);
+        preview = null;
+        return null;
+      }),
+    };
+  }
+  return preview.data;
+}
+
+/** Review copies only: the current RMS photo link for a product. */
+export async function previewPhotoUrl(id: string) {
+  await loadLivePreview();
+  return previewPhotos.get(id) ?? null;
+}
+
+/** The catalogue for this request (saved Current RMS copy, else on review copies a direct read, else the bundled sample). */
+export const getCatalog = cache(
+  async (): Promise<Catalog> => applyRules((await loadSnapshot()) ?? (await loadLivePreview()) ?? SAMPLE_CATALOG),
+);
 
 /** Theme filter list: themes in use, seasonal ones that are on right now first, then by number of products. */
 export function themesFor(products: Product[]) {
