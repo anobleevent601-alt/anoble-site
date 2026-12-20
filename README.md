@@ -20,6 +20,7 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
   - If Current RMS is down, or returns an empty or much smaller list, the sync stops and the last good copy stays.
   - `src/lib/catalog/` reads that saved copy (cached 15 minutes). Until the first sync, it uses the sample catalogue in `src/data/catalog.ts`.
   - `src/lib/rms/current-rms.ts`: reads products from Current RMS (GET only, the site never writes to Current RMS) and maps them to the site's catalogue: product group -> category, rental rate -> price ($0 = price on request), tags -> themes/colours/featured, icon -> image, default accessories.
+  - On a preview deployment, open `/api/rms-check` for a read-only test (counts, groups, sample products). It is switched off on production.
   - Check a connection without saving anything: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<site>/api/cron/sync-catalog?dry=1"`.
   - `CATALOG_RULES` in `src/config/site.ts` hides set build stock (whole RMS groups, or products tagged `no-web` / `set-build`). Tag convention in RMS: `web`, `theme:<Name>`, `colour:<Name>`, `featured`, `no-web`.
   - `SEASONS` in `src/config/site.ts` pushes a theme to the front for a date window (Easter, EOFY, Halloween, Melbourne Cup, Christmas).
