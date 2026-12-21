@@ -4,6 +4,11 @@ import { Picture } from "@/components/Picture";
 import { DELIVERY_ZONES, PICKUP, SHOP, SITE } from "@/config/site";
 import { ABOUT, ANTI_SLAVERY, CLIENTS, SUSTAINABILITY, TEAM, TEAM_INTRO } from "@/data/copy";
 import { money } from "@/lib/format";
+import { headshot, hero, photo } from "@/lib/photos";
+import { TEAM_XMAS_COUNT } from "@/data/jobs";
+
+/** Workshop shots from the client library (HERO SHOTS folder numbers). */
+const WORKSHOP = [99, 91, 114, 126, 89, 128, 107, 135];
 
 export const metadata: Metadata = {
   title: "About A Noble Event: Brisbane Event Management and Production Team",
@@ -36,7 +41,7 @@ export default function AboutPage() {
             Our sister company, <a href={SITE.sisterCompany.url} style={{ textDecoration: "underline" }}>{SITE.sisterCompany.name}</a>, builds theatrical sets and large-scale scenery.
           </p>
         </div>
-        <Picture alt="" label="Event photo gallery (Jodie to pick shots)" style={{ flex: "1 1 400px", aspectRatio: "4 / 5" }} />
+        <Picture src={hero(10)} alt="A Noble Event stage and theming" label="Event photo" style={{ flex: "1 1 400px", aspectRatio: "4 / 5" }} />
       </section>
 
       <section id="team" className="round panel-warm" style={{ scrollMarginTop: 100 }}>
@@ -54,7 +59,7 @@ export default function AboutPage() {
           <div className="grid grid--fit" style={{ ["--min" as string]: "250px" }}>
             {TEAM.map((m) => (
               <article key={m.name} className="person">
-                <Picture alt={m.name} label={`${m.name} headshot`} style={{ aspectRatio: "4 / 5" }} />
+                <Picture src={headshot(m.name)} alt={m.name} label={`${m.name} headshot`} style={{ aspectRatio: "4 / 5" }} />
                 <div className="stack" style={{ ["--gap" as string]: "4px", padding: "14px 4px 0" }}>
                   <h3 className="h h--m" style={{ margin: 0 }}>{m.name}</h3>
                   <p className="eyebrow eyebrow--red" style={{ letterSpacing: ".04em" }}>{m.role}</p>
@@ -69,6 +74,36 @@ export default function AboutPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="wrap section stack" style={{ ["--gap" as string]: "24px" }}>
+        <div className="row between end" style={{ gap: 20 }}>
+          <h2 className="h h--xl">
+            In the <span className="acc">workshop</span>
+          </h2>
+          <p style={{ margin: 0, maxWidth: 420 }}>
+            Sets, props and stands are designed, built and painted by our own team in Brisbane.
+          </p>
+        </div>
+        <div className="gallery">
+          {WORKSHOP.map((n) => (
+            <a key={n} href={hero(n)} className="gallery__item">
+              <img src={hero(n, true)} alt="Our team building in the workshop" loading="lazy" />
+            </a>
+          ))}
+        </div>
+        {TEAM_XMAS_COUNT > 0 && (
+          <>
+            <p className="eyebrow" style={{ marginTop: 16 }}>Team Noble, off the clock</p>
+            <div className="ig-grid" aria-label="Team photos">
+              {Array.from({ length: TEAM_XMAS_COUNT }, (_, i) => (
+                <a key={i} href={photo("team-xmas", i)} className="ig-tile">
+                  <img src={photo("team-xmas", i, true)} alt="The A Noble Event team" loading="lazy" />
+                </a>
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       <section id="clients" className="wrap section stack" style={{ ["--gap" as string]: "32px", scrollMarginTop: 100 }}>

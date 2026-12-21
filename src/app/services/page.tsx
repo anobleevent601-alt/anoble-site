@@ -40,7 +40,7 @@ export default function ServicesPage() {
               </div>
             </div>
             <div style={{ flex: "1 1 380px" }} className="stack">
-              <Picture alt="" label={s.img} style={{ aspectRatio: "4 / 3" }} />
+              <Picture src={s.src} alt="" label={s.img} style={{ aspectRatio: "4 / 3" }} />
               <ul className="ticks">
                 {s.points.map((d) => <li key={d}>{d}</li>)}
               </ul>

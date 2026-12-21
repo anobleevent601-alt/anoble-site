@@ -19,7 +19,9 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
   - `/api/cron/sync-catalog` copies the catalogue out of Current RMS into one JSON file in Vercel Blob (`catalog/latest.json`). It runs daily from `vercel.json` (Hobby plan limit; hourly on Pro), or by hand with `curl -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/cron/sync-catalog`.
   - If Current RMS is down, or returns an empty or much smaller list, the sync stops and the last good copy stays.
   - `src/lib/catalog/` reads that saved copy (cached 15 minutes). Until the first sync, it uses the sample catalogue in `src/data/catalog.ts`.
-  - `src/lib/rms/current-rms.ts`: the Current RMS mapping, stubbed until the API key arrives.
+  - `src/lib/rms/current-rms.ts`: reads products from Current RMS (GET only, the site never writes to Current RMS) and maps them to the site's catalogue: product group -> category, rental rate -> price ($0 = price on request), tags -> themes/colours/featured, icon -> image, default accessories.
+  - On a preview deployment, open `/api/rms-check` for a read-only test (counts, groups, sample products). It is switched off on production.
+  - Check a connection without saving anything: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<site>/api/cron/sync-catalog?dry=1"`.
   - `CATALOG_RULES` in `src/config/site.ts` hides set build stock (whole RMS groups, or products tagged `no-web` / `set-build`). Tag convention in RMS: `web`, `theme:<Name>`, `colour:<Name>`, `featured`, `no-web`.
   - `SEASONS` in `src/config/site.ts` pushes a theme to the front for a date window (Easter, EOFY, Halloween, Melbourne Cup, Christmas).
 - `src/data/copy.ts`: site copy from Jodie's notes (services, about, team, clients, sustainability, anti-slavery).
@@ -40,7 +42,7 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 | `QUOTE_INBOX` | Overrides the team inbox for quotes and enquiries (default info@anobleevent.com.au) |
 | `RESEND_API_KEY` | Email sending. Without it, emails are only logged |
 | `EMAIL_FROM` | e.g. `A Noble Event <quotes@anobleevent.com.au>` (domain must be verified in Resend) |
-| `CURRENT_RMS_SUBDOMAIN` | Their Current RMS subdomain |
+| `CURRENT_RMS_SUBDOMAIN` | `anobleevent` |
 | `CURRENT_RMS_API_KEY` | API key from an admin user |
 | `BLOB_READ_WRITE_TOKEN` | Added automatically when a Vercel Blob store is connected to the project |
 | `CRON_SECRET` | Any long random string; Vercel sends it to the sync job |
@@ -53,7 +55,7 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 ## Still to do
 
 - Real photos (all images are labelled placeholders) and case study copy.
-- Current RMS mapping in `fetchCatalogFromRms()` once the API key arrives; "web" tag to choose online stock.
+- Check the Current RMS mapping against real data (first dry run); tag online stock `web` in Current RMS; confirm group -> department mapping (`CATALOG_RULES.departmentByGroup`).
 - File uploads on the quote form are listed by name only; storing them needs blob storage (e.g. Vercel Blob).
 - Hire terms, opening hours, home hero photo, team headshots, bios for Amy and Darryn.
 - Logos for AWS, Dark Horse and Coca-Cola; transparent versions of logos with solid backgrounds.

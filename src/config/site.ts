@@ -21,7 +21,7 @@ export const SITE = {
 } as const;
 
 export const SHOP = {
-  /** TODO(client): show hire prices to everyone, or hide them ("Price on request" everywhere)? */
+  /** Show hire prices (Nia, 20 Dec 2026: show for now; may change if the client asks). */
   showPrices: true,
 
   /** Label for items with no price in Current RMS (~370 items are $0). */
@@ -89,35 +89,37 @@ export const LAUNCH = {
 /**
  * Catalogue rules applied to everything synced from Current RMS.
  * The team manages these with tags on each product in Current RMS:
- *   web           - product appears on the site (anything without it is ignored)
- *   theme:<Name>  - theme filter, e.g. theme:Hollywood, theme:Easter
+ *   web           - only used if requireWebTag is true
+ *   theme:<Name>  - optional extra occasion match, e.g. theme:Easter
  *   colour:<Name> - colour filter, e.g. colour:Gold
- *   featured      - shown first in "Featured" sort
+ *   featured      - same as listing it in PICKS (src/config/merch.ts)
  *   no-web        - hide this product even if tagged web
  */
 export const CATALOG_RULES = {
-  /** Current RMS product groups never shown for hire (set build and scenery stock, per Tony). TODO(client): confirm exact group names. */
-  excludedGroups: ["Set Build", "Set Construction", "Scenery", "Workshop"],
+  /**
+   * Current RMS product groups never shown for hire (set build stock, per Tony).
+   * A name also hides its sub-groups: "Set Build" hides "Set Build - Paint" etc.
+   * Real group names as of 20 Dec 2026, confirmed by Nia.
+   */
+  excludedGroups: ["Set Build", "Complex Set", "Set Components", "Consumables", "FabFrame Part"],
   excludedTags: ["no-web", "set-build"],
+  /**
+   * false: every active product goes online except the hidden groups and tags above
+   * (Nia, 20 Dec 2026: tagging "web" one by one is too slow). true: only products tagged "web".
+   */
+  requireWebTag: false,
+  /**
+   * Which site department a Current RMS product group belongs to. Matched by
+   * words in the group name; anything unmatched is styling.
+   * TODO(client): check against their real group names after the first sync.
+   */
+  departmentByGroup: {
+    production: ["audio", "sound", "lighting", "vision", "video", "led", "screen", "projector", "staging", "stage", "rigging", "truss", "power", "av"],
+    exhibition: ["exhibition", "expo", "display", "booth", "shell scheme"],
+  } as Record<"production" | "exhibition", string[]>,
 };
 
-/**
- * Seasonal pushes: while a season is on, its theme jumps to the front of the
- * theme filter, gets a banner in the hire shop, and its tagged products sort first.
- * Dates are month-day (yearly). TODO(client): confirm seasons and windows.
- */
-export const SEASONS: { theme: string; from: string; to: string; headline: string }[] = [
-  { theme: "Easter", from: "02-20", to: "04-20", headline: "Easter is coming" },
-  { theme: "EOFY", from: "05-10", to: "06-30", headline: "End of financial year events" },
-  { theme: "Halloween", from: "09-15", to: "10-31", headline: "Halloween is coming" },
-  { theme: "Melbourne Cup", from: "09-25", to: "11-04", headline: "Race day styling" },
-  { theme: "Christmas", from: "10-01", to: "12-24", headline: "Christmas party season" },
-];
-
-export function activeSeasons(now = new Date()) {
-  const md = now.toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }).slice(5);
-  return SEASONS.filter((s) => (s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to));
-}
+/** Seasonal pushes, kits and picks live in src/config/merch.ts. */
 
 /** Old site's Instagram. Feed shows when INSTAGRAM_FEED_URL is set (see README). */
 export const INSTAGRAM_HANDLE = "anobleevent";
@@ -127,6 +129,6 @@ export const INSTAGRAM_HANDLE = "anobleevent";
  * /public/hero/ and set src, e.g. "/hero/home.jpg" (2400px wide, landscape).
  */
 export const HOME_HERO: { src: string | null; alt: string } = {
-  src: null,
+  src: "/photos/hero-hero-shots/145.webp",
   alt: "An A Noble Event production",
 };

@@ -13,6 +13,7 @@
   --cherry-muted: #b9a9ab;
   --warm: #f3f1ee;
   --tile: #f4f3f1;
+  --photo-tile: #f3f1ee;
   --line: #e7e4e0;
   --muted: #555;
   --ok: #1f6b2a;
@@ -375,12 +376,17 @@ p, li, .lead, .small { text-wrap: pretty; }
   background: var(--cherry-2);
   color: var(--cherry-muted);
 }
+/* Product photos: every photo shown whole (never cropped), centred in the
+   same square-ish tile with even padding. multiply blends white photo
+   backgrounds into the tile, so mixed Current RMS photos look like a set. */
 .ph--tile {
-  background: var(--tile);
+  background: var(--photo-tile);
 }
 .ph--tile img {
   object-fit: contain;
-  padding: 10%;
+  padding: 9%;
+  mix-blend-mode: multiply;
+  filter: saturate(1.05) contrast(1.03);
 }
 
 /* ---------- header ---------- */
@@ -594,6 +600,36 @@ legend {
   font-size: 15px;
   line-height: 1.3;
 }
+.card__badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.kits {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 300px);
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+}
+.kit {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--warm);
+}
 .card__foot {
   display: flex;
   justify-content: space-between;
@@ -602,10 +638,9 @@ legend {
   margin-top: auto;
 }
 
-/* hover zoom + greyscale for work tiles */
+/* hover zoom for work tiles (full colour) */
 .wk .ph {
-  transition: transform 0.6s var(--ease), filter 0.6s;
-  filter: grayscale(1);
+  transition: transform 0.6s var(--ease);
 }
 .wk:hover .ph {
   transform: scale(1.03);
@@ -1010,6 +1045,42 @@ legend {
   transform: scale(1.1);
 }
 
+.hot__tag {
+  position: absolute;
+  z-index: 3;
+  max-width: min(260px, 60%);
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.hot__num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  vertical-align: 1px;
+}
+
+@media (max-width: 640px) {
+  .hot {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    font-size: 13px;
+  }
+}
+
 /* ---------- footer ---------- */
 
 .ftr__big {
@@ -1235,4 +1306,27 @@ legend {
   padding-inline: max(20px, calc(var(--gutter) - clamp(8px, 1.5vw, 20px)));
   margin: 0;
   max-width: none;
+}
+
+/* Event photo galleries (client photo library) */
+.gallery {
+  columns: 3 280px;
+  column-gap: 12px;
+}
+.gallery__item {
+  display: block;
+  margin: 0 0 12px;
+  break-inside: avoid;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #d9d6d2;
+}
+.gallery__item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.5s var(--ease);
+}
+.gallery__item:hover img {
+  transform: scale(1.03);
 }

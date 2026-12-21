@@ -22,7 +22,7 @@ export function Footer() {
           <div className="stack" style={{ ["--gap" as string]: "6px" }}>
             <b style={{ color: "#fff" }}>Hire</b>
             <Link href="/hire">Hire shop</Link>
-            <Link href="/hire/production">Production</Link>
+            <Link href="/hire?dept=production">Production</Link>
             <Link href="/about#hire-terms">Hire terms</Link>
             <Link href="/about#delivery">Delivery zones</Link>
           </div>
