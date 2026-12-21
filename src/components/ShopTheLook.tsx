@@ -37,7 +37,9 @@ export function ShopTheLook({ pieces, label, src }: { pieces: Piece[]; label: st
             Shop the <span className="acc">look</span>
           </h2>
           <span className="small muted">
-            {pieces.every((p) => p.similar) ? `${pieces.length} pieces to get this look` : `${pieces.length} pieces from this event`}
+            {pieces.every((p) => p.similar)
+              ? `${pieces.length} pieces to get this look`
+              : `${pieces.filter((p) => !p.similar).length} pieces from this event`}
           </span>
         </div>
         {pieces.map((p, i) => (
@@ -53,7 +55,7 @@ export function ShopTheLook({ pieces, label, src }: { pieces: Piece[]; label: st
                 {i + 1}. {p.product.name}
               </Link>
               <p className="small muted" style={{ margin: 0 }}>
-                {priceLabel(p.product.price)}{p.similar ? "" : ` · ${p.qty} used`}
+                {priceLabel(p.product.price)}{p.similar ? " · Similar piece" : ` · ${p.qty} used`}
               </p>
             </div>
             <button className={`btn btn--sm ${has(p.product.id) ? "btn--grey" : "btn--red"}`} onClick={() => add(toCartProduct(p.product), p.qty)}>
