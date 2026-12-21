@@ -9,6 +9,8 @@ import { WORK } from "@/data/work";
 import { money } from "@/lib/format";
 import { getCatalog, getProduct, listCategories, listProducts } from "@/lib/catalog";
 import { JsonLd } from "@/components/JsonLd";
+import { isPart, norm } from "@/lib/merch";
+import type { Product } from "@/lib/rms/types";
 
 export const revalidate = 900;
 export const dynamicParams = true;
@@ -18,7 +20,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateStaticParams() {
   // Review copies read Current RMS live; build item pages on first visit instead.
   if (process.env.VERCEL_ENV === "preview") return [];
-  return (await getCatalog()).products.filter((p) => p.department !== "production").map((p) => ({ slug: p.slug }));
+  return (await getCatalog()).products.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,16 +38,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ItemPage({ params }: Props) {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product || product.department === "production") notFound();
+  if (!product) notFound();
 
-  const [cats, sameGroup] = await Promise.all([listCategories(), listProducts({ category: product.category })]);
+  const [cats, sameGroup, all] = await Promise.all([listCategories(), listProducts({ category: product.category }), listProducts()]);
   const cat = cats.find((c) => c.slug === product.category);
-  const all = await listProducts({ department: "styling" });
-  const related = [
-    ...sameGroup.filter((p) => p.id !== product.id),
-    ...all.filter((p) => p.id !== product.id && p.category !== product.category && p.themes.some((t) => product.themes.includes(t))),
-  ].slice(0, 4);
-  const seenAt = WORK.filter((w) => w.look.some((l) => l.productSlug === product.slug));
+  const groupName = (p: { category: string }) => cats.find((c) => c.slug === p.category)?.name ?? "";
+  // Items most often on the same Current RMS orders, parts left out; then the same group.
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const hiredWith = (product.hiredWith ?? []).map((id) => byId.get(id)).filter((p): p is Product => !!p && !isPart(p, groupName(p))).slice(0, 4);
+  const related = hiredWith.length >= 2 ? hiredWith : [...hiredWith, ...sameGroup.filter((p) => p.id !== product.id && !hiredWith.includes(p) && !isPart(p, groupName(p)))].slice(0, 4);
+  const seenAt = WORK.filter((w) => w.look.some((l) => l.productSlug === product.slug || (l.name && norm(product.name).startsWith(norm(l.name).trimEnd()))));
   const gallery = ["Main photo (from Current RMS)", "Side angle", "Detail", "At an event"];
 
   const url = `${SITE.url}/hire/item/${product.slug}`;
@@ -89,7 +91,7 @@ export default async function ItemPage({ params }: Props) {
       <JsonLd data={ld} />
       <section className="wrap stack" style={{ ["--gap" as string]: "20px", paddingTop: 24, paddingBottom: 56 }}>
         <p className="crumbs">
-          <Link href="/">Home</Link> / <Link href="/hire">Styling</Link> / <Link href={`/hire?group=${product.category}`}>{cat?.name}</Link>
+          <Link href="/">Home</Link> / <Link href="/hire">Hire shop</Link> / <Link href={`/hire?group=${product.category}`}>{cat?.name}</Link>
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 480px", maxWidth: 640, minWidth: 0 }} className="stack">
@@ -166,7 +168,15 @@ export default async function ItemPage({ params }: Props) {
       {related.length > 0 && (
         <section className="wrap stack" style={{ padding: "56px var(--gutter) 72px", ["--gap" as string]: "20px" }}>
           <h2 className="h h--m">
-            Complete the <span className="acc">look</span>
+            {hiredWith.length >= 2 ? (
+              <>
+                Often hired <span className="acc">with this</span>
+              </>
+            ) : (
+              <>
+                Complete the <span className="acc">look</span>
+              </>
+            )}
           </h2>
           <div className="grid" style={{ ["--min" as string]: "200px" }}>
             {related.map((p) => (

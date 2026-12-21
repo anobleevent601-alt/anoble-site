@@ -2,15 +2,17 @@ import Link from "next/link";
 import { Picture } from "@/components/Picture";
 import { WorkGrid } from "@/components/WorkGrid";
 import { Partners } from "@/components/Partners";
-import { HOME_HERO, activeSeasons } from "@/config/site";
+import { ProductCard } from "@/components/ProductCard";
+import { HOME_HERO } from "@/config/site";
 import { SERVICES } from "@/data/copy";
 import { WORK } from "@/data/work";
-import { getCatalog, themesFor } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalog";
+import { isPart, momentsWithStock, rankProducts } from "@/lib/merch";
 
 const DEPTS = [
-  { n: "01", t: "Styling", s: "Decor, furniture, props · add to quote", img: "Decor, table decor, linen, furniture, backdrops, props, flats, drapes", href: "/hire" },
-  { n: "02", t: "Production", s: "Staging, lighting, audio visual", img: "Audio, lighting, vision, staging, rigging", href: "/hire/production" },
-  { n: "03", t: "Exhibition", s: "Coming soon", img: "Exhibition and display", href: "/hire#exhibition" },
+  { n: "01", t: "Production", s: "Staging, pipe and drape, truss, vision", img: "Staging, rigging, lighting, vision", href: "/hire?dept=production" },
+  { n: "02", t: "Styling", s: "Decor, furniture, bars, drapes, props", img: "Decor, table decor, linen, furniture, flats, drapes", href: "/hire?dept=styling" },
+  { n: "03", t: "Exhibition", s: "Flooring, frames, counters, modular bars", img: "Exhibition and display", href: "/hire?dept=exhibition" },
 ];
 
 const MARQUEE = ["Event management", "Styling", "Theming", "Production", "Audio visual", "Staging hire", "Lighting", "Activations", "Exhibitions", "Set design"];
@@ -25,8 +27,12 @@ const WHAT_WE_DO = [
 
 export default async function Home() {
   const catalog = await getCatalog();
-  const themes = themesFor(catalog.products).slice(0, 6);
-  const season = activeSeasons()[0];
+  const now = new Date();
+  const live = momentsWithStock(catalog.products, catalog.categories, now).filter((m) => m.live).slice(0, 2);
+  const ranked = rankProducts(catalog.products, catalog.categories, now);
+  const groupName = new Map(catalog.categories.map((c) => [c.slug, c.name]));
+  const oftenSet = new Set(ranked.often);
+  const top = ranked.products.filter((p) => p.images.length && !isPart(p, groupName.get(p.category))).slice(0, 4);
 
   return (
     <>
@@ -117,14 +123,34 @@ export default async function Home() {
             </Link>
           ))}
         </div>
-        <div className="row" style={{ ["--gap" as string]: "10px" }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>{season ? `${season.theme} is on. Shop by theme` : "Shop by theme"}</span>
-          {themes.map((t) => (
-            <Link key={t} href={`/hire?theme=${encodeURIComponent(t)}`} className={`chip ${season?.theme === t ? "chip--red" : "chip--line"}`}>
-              {t}
-            </Link>
-          ))}
-        </div>
+        {live.length > 0 && (
+          <div className="row" style={{ gap: 12, alignItems: "stretch" }}>
+            {live.map((m, i) => (
+              <Link
+                key={m.id}
+                href={`/hire?moment=${m.id}`}
+                className={`row between ${i === 0 ? "panel-red" : "panel-warm"}`}
+                style={{ padding: i === 0 ? "22px 26px" : "18px 22px", borderRadius: 20, gap: 12, flex: i === 0 ? "2 1 420px" : "1 1 280px" }}
+              >
+                <span className={i === 0 ? "h h--m" : ""} style={{ fontWeight: 600, fontSize: i === 0 ? undefined : 16 }}>{m.headline}</span>
+                <span className={`btn btn--sm ${i === 0 ? "btn--white" : "btn--ink"}`}>Shop {m.name.toLowerCase()} →</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {top.length > 0 && (
+          <div className="stack" style={{ ["--gap" as string]: "16px" }}>
+            <div className="row between end">
+              <p className="eyebrow">Featured right now</p>
+              <Link href="/hire" className="small" style={{ textDecoration: "underline" }}>See the whole shop</Link>
+            </div>
+            <div className="grid" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
+              {top.map((p) => (
+                <ProductCard key={p.id} product={p} badge={oftenSet.has(p.id) ? "Often hired" : undefined} />
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="wrap" style={{ paddingBottom: 80 }}>

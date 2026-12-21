@@ -30,6 +30,12 @@ export type Product = {
   accessories?: { name: string; qty: number }[]; // RMS default accessories
   images: string[]; // empty = placeholder tile
   featured?: boolean;
+  /** Confirmed Current RMS orders this item was on, last 3 years (see lib/rms/popularity). */
+  orders?: number;
+  /** Those orders by event month, Jan..Dec. */
+  ordersByMonth?: number[];
+  /** Product ids most often on the same orders, best first. */
+  hiredWith?: string[];
 };
 
 export type EventDates = {

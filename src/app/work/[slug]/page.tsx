@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Picture } from "@/components/Picture";
 import { ShopTheLook } from "@/components/ShopTheLook";
 import { WORK } from "@/data/work";
-import { getProduct } from "@/lib/catalog";
+import { findLookProduct } from "@/lib/catalog";
 import type { Product } from "@/lib/rms/types";
 
 export const revalidate = 900;
@@ -28,7 +28,7 @@ export default async function CaseStudyPage({ params }: Props) {
   const w = WORK[i];
   const next = WORK[(i + 1) % WORK.length];
 
-  const products = await Promise.all(w.look.map((l) => getProduct(l.productSlug)));
+  const products = await Promise.all(w.look.map((l) => findLookProduct(l)));
   const pieces = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
 
   return (
@@ -52,7 +52,7 @@ export default async function CaseStudyPage({ params }: Props) {
         </dl>
       </section>
 
-      <ShopTheLook pieces={pieces} label={w.title} />
+      {pieces.length > 0 && <ShopTheLook pieces={pieces} label={w.title} />}
 
       <section className="round panel-warm">
         <div className="wrap grid" style={{ ["--min" as string]: "260px", gap: 32, padding: "56px var(--gutter)" }}>

@@ -90,9 +90,9 @@ export const LAUNCH = {
  * Catalogue rules applied to everything synced from Current RMS.
  * The team manages these with tags on each product in Current RMS:
  *   web           - only used if requireWebTag is true
- *   theme:<Name>  - theme filter, e.g. theme:Hollywood, theme:Easter
+ *   theme:<Name>  - optional extra occasion match, e.g. theme:Easter
  *   colour:<Name> - colour filter, e.g. colour:Gold
- *   featured      - shown first in "Featured" sort
+ *   featured      - same as listing it in PICKS (src/config/merch.ts)
  *   no-web        - hide this product even if tagged web
  */
 export const CATALOG_RULES = {
@@ -119,23 +119,7 @@ export const CATALOG_RULES = {
   } as Record<"production" | "exhibition", string[]>,
 };
 
-/**
- * Seasonal pushes: while a season is on, its theme jumps to the front of the
- * theme filter, gets a banner in the hire shop, and its tagged products sort first.
- * Dates are month-day (yearly). TODO(client): confirm seasons and windows.
- */
-export const SEASONS: { theme: string; from: string; to: string; headline: string }[] = [
-  { theme: "Easter", from: "02-20", to: "04-20", headline: "Easter is coming" },
-  { theme: "EOFY", from: "05-10", to: "06-30", headline: "End of financial year events" },
-  { theme: "Halloween", from: "09-15", to: "10-31", headline: "Halloween is coming" },
-  { theme: "Melbourne Cup", from: "09-25", to: "11-04", headline: "Race day styling" },
-  { theme: "Christmas", from: "10-01", to: "12-24", headline: "Christmas party season" },
-];
-
-export function activeSeasons(now = new Date()) {
-  const md = now.toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }).slice(5);
-  return SEASONS.filter((s) => (s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to));
-}
+/** Seasonal pushes, kits and picks live in src/config/merch.ts. */
 
 /** Old site's Instagram. Feed shows when INSTAGRAM_FEED_URL is set (see README). */
 export const INSTAGRAM_HANDLE = "anobleevent";

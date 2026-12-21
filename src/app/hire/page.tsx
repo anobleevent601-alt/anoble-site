@@ -1,42 +1,45 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KitRow } from "@/components/KitRow";
 import { ShopBrowser } from "@/components/ShopBrowser";
-import { activeSeasons } from "@/config/site";
-import { listCategories, listProducts, themesFor } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalog";
+import { momentsWithStock, rankProducts, resolveKits } from "@/lib/merch";
+import type { Department, Product } from "@/lib/rms/types";
 
 export const metadata: Metadata = {
-  title: "Event Hire Brisbane: Styling, Decor, Furniture and Props",
+  title: "Event Hire Brisbane: Staging, Drape, Styling, Furniture and Exhibition",
   description:
-    "Browse and hire premium event styling, decor, furniture, bars, backdrops and props in Brisbane. Add pieces to a quote and our team will send you pricing.",
+    "Browse and hire staging, pipe and drape, styling, decor, furniture, bars and exhibition stock in Brisbane. Add pieces or ready-made kits to a quote and our team sends your pricing.",
   alternates: { canonical: "/hire" },
 };
 
-export default async function HirePage({ searchParams }: { searchParams: Promise<{ group?: string; theme?: string }> }) {
+const DEPTS: Department[] = ["styling", "production", "exhibition"];
+
+/** What the browser needs per product (drops order history detail to keep the page small). */
+const slim = (p: Product): Product => ({ ...p, ordersByMonth: undefined, hiredWith: undefined, accessories: p.accessories, tags: undefined });
+
+export default async function HirePage({ searchParams }: { searchParams: Promise<{ dept?: string; group?: string; moment?: string; theme?: string }> }) {
   const sp = await searchParams;
-  const [groups, products] = await Promise.all([listCategories("styling"), listProducts({ department: "styling" })]);
-  const themes = themesFor(products);
-  const group = groups.some((g) => g.slug === sp.group) ? sp.group : undefined;
-  const theme = themes.includes(sp.theme ?? "") ? sp.theme : undefined;
-  const season = activeSeasons().find((s) => themes.includes(s.theme));
+  const { products, categories } = await getCatalog();
+  const now = new Date();
+  const ranked = rankProducts(products, categories, now);
+  const moments = momentsWithStock(products, categories, now).map(({ id, name, headline, live, count }) => ({ id, name, headline, live, count }));
+  const kits = resolveKits(products);
+
+  const dept = DEPTS.find((d) => d === sp.dept);
+  const group = categories.some((g) => g.slug === sp.group) ? sp.group : undefined;
+  const moment = moments.find((m) => m.id === (sp.moment ?? sp.theme))?.id;
 
   return (
     <>
       <section className="wrap stack" style={{ ["--gap" as string]: "18px", paddingTop: 28 }}>
         <p className="crumbs">
-          <Link href="/">Home</Link> / Hire shop / Styling
+          <Link href="/">Home</Link> / Hire shop
         </p>
-        <div className="row between end" style={{ gap: 16 }}>
-          <h1 className="title">Event hire</h1>
-          <div className="row small" style={{ ["--gap" as string]: "8px", fontWeight: 600 }}>
-            <span className="chip is-on">Styling</span>
-            <Link href="/hire/production" className="chip chip--line">Production</Link>
-            <span className="chip" id="exhibition" style={{ cursor: "default", color: "#666" }}>Exhibition · coming soon</span>
-          </div>
-        </div>
+        <h1 className="title">Event hire</h1>
         <div className="row" style={{ gap: "12px 40px", alignItems: "flex-start" }}>
           <p className="lead" style={{ flex: "1 1 420px" }}>
-            Our hire collection is curated to give you premium styling pieces, decor, bars, staging, props and event infrastructure, all
-            ready to browse and add to a quote.
+            Staging, pipe and drape, styling pieces, furniture, bars and exhibition stock, all ready to browse and add to a quote.
           </p>
           <p className="muted" style={{ flex: "1 1 420px", margin: 0, maxWidth: 560 }}>
             Looking for something beyond the collection? We source specialist pieces through our supplier network across Australia, and
@@ -45,12 +48,14 @@ export default async function HirePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
       <ShopBrowser
-        products={products}
-        groups={groups}
+        products={ranked.products.map(slim)}
+        groups={categories}
+        often={ranked.often}
+        moments={moments}
+        initialDept={dept}
         initialGroup={group}
-        initialTheme={theme}
-        themes={themes}
-        season={season ? { theme: season.theme, headline: season.headline } : undefined}
+        initialMoment={moment}
+        intro={<KitRow kits={kits} />}
       />
     </>
   );

@@ -46,7 +46,7 @@ export const SERVICES: Service[] = [
       "From planning through to bump-in, live delivery and pack-down, our team is committed to reliable production, exceptional service and experiences that leave a lasting impression.",
     ],
     points: ["Staging and rigging", "Lighting design and operation", "Audio visual and vision", "Furniture, decor, bars and props for hire"],
-    cta: { label: "Enquire about production", href: "/hire/production" },
+    cta: { label: "Shop production hire", href: "/hire?dept=production" },
     img: "Stage, lighting or audio visual photo",
   },
   {

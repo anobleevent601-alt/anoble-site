@@ -1,10 +1,13 @@
 import "server-only";
 import { BlobNotFoundError, head } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { cache } from "react";
-import { activeSeasons, CATALOG_RULES } from "@/config/site";
+import { CATALOG_RULES } from "@/config/site";
 import { SAMPLE_CATALOG } from "@/data/catalog";
 import { fetchCatalogFromRms, rmsConfigured } from "@/lib/rms/current-rms";
+import { fetchPopularity, type Popularity } from "@/lib/rms/popularity";
+import { norm } from "@/lib/merch";
 import type { Catalog, Product } from "@/lib/rms/types";
 
 /**
@@ -103,19 +106,75 @@ export async function previewPhotoUrl(id: string) {
   return previewPhotos.get(id) ?? null;
 }
 
-/** The catalogue for this request (saved Current RMS copy, else on review copies a direct read, else the bundled sample). */
-export const getCatalog = cache(
-  async (): Promise<Catalog> => applyRules((await loadSnapshot()) ?? (await loadLivePreview()) ?? SAMPLE_CATALOG),
+/* ---------- Order history (what gets ordered), for ranking ---------- */
+
+export const POPULARITY_PATH = "catalog/popularity.json";
+
+/** Saved copy written weekly by /api/cron/sync-popularity. */
+const loadSavedPopularity = unstable_cache(
+  async (): Promise<Popularity | null> => {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+    try {
+      const meta = await head(POPULARITY_PATH);
+      const res = await fetch(meta.url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return null;
+      const data = (await res.json()) as Popularity;
+      return data && typeof data.products === "object" ? data : null;
+    } catch {
+      return null; // not saved yet, or Blob unreachable: rank without it
+    }
+  },
+  ["popularity-snapshot"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["catalog", "popularity"] },
 );
 
-/** Theme filter list: themes in use, seasonal ones that are on right now first, then by number of products. */
-export function themesFor(products: Product[]) {
-  const counts = new Map<string, number>();
-  for (const p of products) for (const t of p.themes) counts.set(t, (counts.get(t) ?? 0) + 1);
-  const seasonal = activeSeasons().map((s) => s.theme).filter((t) => counts.has(t));
-  const rest = [...counts.entries()].filter(([t]) => !seasonal.includes(t)).sort((a, b) => b[1] - a[1]).map(([t]) => t);
-  return [...seasonal, ...rest];
+/**
+ * Review copies only: read the order history straight from Current RMS (2 to 4
+ * minutes) into Next's data cache for a day. Pages never wait for it: the first
+ * visit starts the read in the background and shows the shop without it.
+ */
+const previewPopularity = unstable_cache(() => fetchPopularity(), ["rms-popularity-v1"], { revalidate: 24 * 3600, tags: ["popularity"] });
+let previewPopularityRun: Promise<Popularity | null> | null = null;
+
+async function loadPopularity(): Promise<Popularity | null> {
+  const saved = await loadSavedPopularity().catch(() => null);
+  if (saved) return saved;
+  if (process.env.VERCEL_ENV !== "preview" || !rmsConfigured()) return null;
+  if (!previewPopularityRun) {
+    previewPopularityRun = previewPopularity().catch((err) => {
+      console.warn("[catalog] preview order history read failed:", (err as Error).message);
+      previewPopularityRun = null;
+      return null;
+    });
+  }
+  const run = previewPopularityRun;
+  try {
+    after(() => run); // keep the read going after the page is sent
+  } catch {
+    /* outside a request (build): fine */
+  }
+  return Promise.race([run, new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
 }
+
+export function applyPopularity(c: Catalog, pop: Popularity | null): Catalog {
+  if (!pop) return c;
+  return {
+    ...c,
+    products: c.products.map((p) => {
+      const x = pop.products[p.id];
+      return x ? { ...p, orders: x.o, ordersByMonth: x.m, hiredWith: x.w } : p;
+    }),
+  };
+}
+
+/** The catalogue for this request (saved Current RMS copy, else on review copies a direct read, else the bundled sample). */
+export const getCatalog = cache(async (): Promise<Catalog> => {
+  const [base, pop] = await Promise.all([
+    (async () => (await loadSnapshot()) ?? (await loadLivePreview()) ?? SAMPLE_CATALOG)(),
+    rmsConfigured() ? loadPopularity() : Promise.resolve(null),
+  ]);
+  return applyRules(applyPopularity(base, pop));
+});
 
 export async function listCategories(department?: string) {
   const { categories } = await getCatalog();
@@ -132,6 +191,18 @@ export async function listProducts(filter: { category?: string; department?: str
 export async function getProduct(slug: string) {
   const { products } = await getCatalog();
   return products.find((p) => p.slug === slug) ?? null;
+}
+
+/** A product by its exact Current RMS name, or the shortest name that starts with it. */
+export async function findProductByName(name: string) {
+  const { products } = await getCatalog();
+  const n = norm(name);
+  return products.find((p) => norm(p.name) === n) ?? products.filter((p) => norm(p.name).startsWith(n.trimEnd())).sort((a, b) => a.name.length - b.name.length)[0] ?? null;
+}
+
+/** Case study look pieces: sample slug first, then the real Current RMS name. */
+export async function findLookProduct(l: { productSlug: string; name?: string }) {
+  return (await getProduct(l.productSlug)) ?? (l.name ? await findProductByName(l.name) : null);
 }
 
 export async function getProductsById(ids: string[]) {
