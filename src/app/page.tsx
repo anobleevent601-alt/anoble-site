@@ -97,7 +97,10 @@ export default async function Home() {
           <h2 className="h h--xl">
             Selected <span className="acc">work</span>
           </h2>
-          <WorkGrid work={FEATURED_WORK} filters={false} />
+          <WorkGrid work={FEATURED_WORK.slice(0, 3)} filters={false} />
+          <div className="row" style={{ justifyContent: "center" }}>
+            <Link href="/work" className="btn btn--white">Explore more work →</Link>
+          </div>
         </div>
       </section>
 
