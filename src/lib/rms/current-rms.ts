@@ -41,7 +41,7 @@ export async function rmsGet<T>(path: string): Promise<T> {
 
 /* ---------- Raw Current RMS shapes (only the fields we use) ---------- */
 
-type RmsProduct = {
+export type RmsProduct = {
   id: number;
   name: string;
   description?: string | null;
@@ -102,12 +102,6 @@ function tagValues(tags: string[], prefix: string) {
     .filter(Boolean);
 }
 
-/** Sizes in names: "Arch 2400mm(h) x 1800mm(w)", "Lantern 300mm", "Drape 6m drop". */
-function sizeFrom(name: string) {
-  const m = name.match(/\d[\d.,]*\s?(mm|cm|m)\b.*$/i);
-  return m ? m[0].trim() : undefined;
-}
-
 function priceFrom(p: RmsProduct): number | null {
   const n = Number(p.rental_rate?.price ?? 0);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
@@ -146,7 +140,7 @@ export function mapProducts(raw: RmsProduct[], now = new Date(), opts = { requir
       department: groups.get(category)!.department,
       category,
       description: p.description?.trim() || undefined,
-      size: sizeFrom(name),
+      // Sizes are already in RMS names, so the card doesn't repeat them.
       price: priceFrom(p),
       themes: tagValues(tags, "theme"),
       colours: tagValues(tags, "colour"),

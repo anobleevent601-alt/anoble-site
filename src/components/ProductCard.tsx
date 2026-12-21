@@ -27,7 +27,7 @@ export function ProductCard({ product }: { product: Product }) {
           onClick={() => add(toCartProduct(product))}
           aria-label={`Add ${product.name} to quote`}
         >
-          {inQuote ? "Added ✓" : product.price === null ? "+ Ask" : "+ Quote"}
+          {inQuote ? "Added ✓" : "+ Quote"}
         </button>
       </div>
     </article>
