@@ -48,15 +48,55 @@ export async function GET(req: Request) {
   if (!rmsConfigured()) return NextResponse.json({ error: "Current RMS not configured" }, { status: 500 });
 
   const url = new URL(req.url);
-  const months = Math.min(120, Math.max(1, num(url.searchParams.get("months")) || 36));
+  const months = Math.min(240, Math.max(1, num(url.searchParams.get("months")) || 36));
   const fromPage = Math.max(1, num(url.searchParams.get("from")) || 1);
   const toPage = Math.max(fromPage, num(url.searchParams.get("to")) || fromPage + 59);
   const since = new Date();
   since.setMonth(since.getMonth() - months);
   const sinceIso = since.toISOString().slice(0, 10);
   const started = Date.now();
+  const fm = url.searchParams.get("filtermode");
+  const fmq = fm ? `&filtermode=${encodeURIComponent(fm)}` : "";
+  const dateField = url.searchParams.get("by") === "created" ? "created_at" : "starts_at";
+  const dateq = url.searchParams.get("months") === "all" ? "" : `&q[${dateField}_gteq]=${sinceIso}`;
 
   try {
+    if (url.searchParams.get("diag")) {
+      const variants: [string, string][] = [
+        ["no filters", ""],
+        ["filtermode=all", "&filtermode=all"],
+        ["filtermode=live", "&filtermode=live"],
+        ["filtermode=inactive", "&filtermode=inactive"],
+        ["filtermode=dead", "&filtermode=dead"],
+        ["filtermode=postponed", "&filtermode=postponed"],
+        ["filtermode=orders", "&filtermode=orders"],
+        ["filtermode=quotations", "&filtermode=quotations"],
+        ["filtermode=drafts", "&filtermode=drafts"],
+        ["filtermode=all, starts in last 3y", `&filtermode=all&q[starts_at_gteq]=${sinceIso}`],
+        ["filtermode=all, created in last 3y", `&filtermode=all&q[created_at_gteq]=${sinceIso}`],
+        ["filtermode=all, no start date", "&filtermode=all&q[starts_at_null]=true"],
+      ];
+      const out: string[] = [];
+      for (const [label, q] of variants) {
+        try {
+          const r = await get<OppPage>(`/opportunities?per_page=1&page=1${q}`);
+          out.push(`${label}: ${r.meta?.total_row_count ?? "?"}`);
+        } catch (e) {
+          out.push(`${label}: error ${(e as Error).message}`);
+        }
+      }
+      for (const [label, q] of [["oldest", "&filtermode=all&q[s]=created_at+asc"], ["newest", "&filtermode=all&q[s]=created_at+desc"]] as const) {
+        try {
+          const r = await get<OppPage>(`/opportunities?per_page=1&page=1${q}`);
+          const o = r.opportunities?.[0] ?? {};
+          out.push(`${label}: created ${str(o.created_at).slice(0, 10)}, starts ${str(o.starts_at).slice(0, 10)}, state ${str(o.state_name)}, status ${str(o.status_name)}`);
+        } catch (e) {
+          out.push(`${label}: error ${(e as Error).message}`);
+        }
+      }
+      return new NextResponse(out.join("\n"), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+
     if (url.searchParams.get("probe")) {
       const page = await get<OppPage>(`/opportunities?per_page=25&page=1&include[]=opportunity_items&q[starts_at_gteq]=${sinceIso}`);
       const o = page.opportunities?.[0] ?? {};
@@ -99,7 +139,7 @@ export async function GET(req: Request) {
         stoppedEarly = true;
         break;
       }
-      const data = await get<OppPage>(`/opportunities?per_page=100&page=${page}&include[]=opportunity_items&q[starts_at_gteq]=${sinceIso}&q[s]=starts_at+asc`);
+      const data = await get<OppPage>(`/opportunities?per_page=100&page=${page}&include[]=opportunity_items${dateq}${fmq}&q[s]=id+asc`);
       total = data.meta?.total_row_count ?? total;
       const opps = data.opportunities ?? [];
       if (!opps.length) break;
@@ -172,7 +212,7 @@ export async function GET(req: Request) {
     if (url.searchParams.get("format") !== "json") {
       const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const lines: string[] = [];
-      lines.push(`RMS POPULARITY since ${sinceIso} | opps read ${oppCount} of ${total} | pages ${fromPage}-${page}${stoppedEarly ? " (STOPPED EARLY, run again with from=" + page + ")" : ""}`);
+      lines.push(`RMS POPULARITY ${dateq ? dateField + " since " + sinceIso : "all dates"} filtermode=${fm ?? "default"} | opps read ${oppCount} of ${total} | pages ${fromPage}-${page}${stoppedEarly ? " (STOPPED EARLY, run again with from=" + page + ")" : ""}`);
       lines.push(`STATES ${Object.entries(oppsByState).map(([k, v]) => `${k}=${v}`).join(", ")}`);
       lines.push(`EVENTS BY MONTH ${oppsByMonth.map((v, i) => `${M[i]} ${v}`).join(", ")}`);
       lines.push(`ITEM KINDS ${Object.entries(itemKinds).map(([k, v]) => `${k}=${v}`).join(", ")}`);
