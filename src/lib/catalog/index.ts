@@ -7,7 +7,9 @@ import { CATALOG_RULES } from "@/config/site";
 import { SAMPLE_CATALOG } from "@/data/catalog";
 import { fetchCatalogFromRms, rmsConfigured } from "@/lib/rms/current-rms";
 import { fetchPopularity, type Popularity } from "@/lib/rms/popularity";
-import { norm } from "@/lib/merch";
+import { isPart, norm } from "@/lib/merch";
+import { JOBS } from "@/data/jobs";
+import { fetchJobLooks, type JobLooks } from "@/lib/rms/job-looks";
 import type { Catalog, Product } from "@/lib/rms/types";
 
 /**
@@ -208,4 +210,131 @@ export async function findLookProduct(l: { productSlug: string; name?: string })
 export async function getProductsById(ids: string[]) {
   const { products } = await getCatalog();
   return products.filter((p) => ids.includes(p.id));
+}
+
+/* ---------- Shop the look for every job (from its Current RMS order) ---------- */
+
+export const JOB_LOOKS_PATH = "catalog/job-looks.json";
+
+/** Saved copy written weekly by /api/cron/sync-job-looks. */
+const loadSavedJobLooks = unstable_cache(
+  async (): Promise<JobLooks | null> => {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+    try {
+      const meta = await head(JOB_LOOKS_PATH);
+      const res = await fetch(meta.url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return null;
+      const data = (await res.json()) as JobLooks;
+      return data && typeof data.looks === "object" ? data : null;
+    } catch {
+      return null;
+    }
+  },
+  ["job-looks-snapshot"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["catalog", "job-looks"] },
+);
+
+export const jobMatches = () => JOBS.map((j) => ({ slug: j.slug, date: j.date, match: j.match }));
+
+/** Review copies only: read the job orders from Current RMS in the background, cached for a day. */
+export const previewJobLooks = unstable_cache(() => fetchJobLooks(jobMatches()), ["rms-job-looks-v1"], { revalidate: 24 * 3600, tags: ["job-looks"] });
+let previewJobLooksRun: Promise<JobLooks | null> | null = null;
+
+async function loadJobLooks(): Promise<JobLooks | null> {
+  const saved = await loadSavedJobLooks().catch(() => null);
+  if (saved) return saved;
+  if (process.env.VERCEL_ENV !== "preview" || !rmsConfigured()) return null;
+  if (!previewJobLooksRun) {
+    previewJobLooksRun = previewJobLooks().catch((err) => {
+      console.warn("[catalog] preview job looks read failed:", (err as Error).message);
+      previewJobLooksRun = null;
+      return null;
+    });
+  }
+  const run = previewJobLooksRun;
+  try {
+    after(() => run);
+  } catch {
+    /* outside a request (build): fine */
+  }
+  return Promise.race([run, new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+}
+
+/** Which hire departments suit each kind of job, best first. */
+const LOOK_DEPTS: Record<string, string[]> = {
+  Gala: ["styling", "production"],
+  Seasonal: ["styling"],
+  Corporate: ["styling", "production"],
+  Activation: ["exhibition", "styling"],
+  Exhibition: ["exhibition", "styling"],
+  Production: ["production", "styling"],
+  Theatre: ["production", "styling"],
+};
+
+/** Words in a job's title that point at a theme in the hire range. */
+const LOOK_THEMES: [RegExp, string[]][] = [
+  [/christmas|xmas|festive|winterfest|tree|carols/i, ["christmas", "tree", "bauble", "fairy", "wreath", "snow", "gift"]],
+  [/tropical|summer|hawaii|island/i, ["tropical", "palm", "rattan", "cane", "bamboo", "tiki", "flamingo"]],
+  [/hollywood|premiere|movie|oscar|red carpet/i, ["carpet", "bollard", "rope", "gold", "spotlight", "director"]],
+  [/casino|royale|vegas/i, ["casino", "card", "roulette", "gold", "velvet"]],
+  [/gatsby|20s|art deco/i, ["gatsby", "deco", "gold", "feather", "champagne"]],
+  [/easter|spring|blossom|garden|valentine|wedding/i, ["flower", "floral", "blossom", "garden", "hedge", "white", "arch"]],
+  [/halloween/i, ["halloween", "skull", "black", "candle"]],
+  [/western|yeehaa|rodeo|country/i, ["hay", "barrel", "western", "timber", "wagon"]],
+  [/golf|putt|sport|darts|fifa|500/i, ["turf", "grass", "golf", "game"]],
+];
+
+/**
+ * Hire pieces for a job: its real Current RMS order when we can match one, otherwise
+ * matching pieces from the range (same kind of event and theme, most hired first),
+ * so every case study has things to shop.
+ */
+export async function jobLookProducts(slug: string, limit = 36): Promise<{ product: Product; qty: number; similar?: boolean }[]> {
+  const live = rmsConfigured() || !!process.env.BLOB_READ_WRITE_TOKEN;
+  const [looks, { products, categories }] = await Promise.all([live ? loadJobLooks() : Promise.resolve(null), getCatalog()]);
+  const groupName = new Map(categories.map((c) => [c.slug, c.name]));
+  const ok = (p: Product) => !isPart(p, groupName.get(p.category) ?? "");
+  const lines = looks?.looks[slug];
+  if (lines?.length) {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const out: { product: Product; qty: number }[] = [];
+    for (const [id, qty] of lines) {
+      const p = byId.get(id);
+      if (!p || !ok(p)) continue;
+      out.push({ product: p, qty });
+      if (out.length >= limit) break;
+    }
+    if (out.length >= 4) return out;
+  }
+  return similarLook(slug, products, ok, Math.min(limit, 12));
+}
+
+function similarLook(slug: string, products: Product[], ok: (p: Product) => boolean, limit: number) {
+  const job = JOBS.find((j) => j.slug === slug);
+  if (!job) return [];
+  const depts = LOOK_DEPTS[job.type] ?? ["styling"];
+  const words = LOOK_THEMES.filter(([re]) => re.test(job.title)).flatMap(([, w]) => w);
+  const score = (p: Product) => {
+    const d = depts.indexOf(p.department);
+    if (d < 0) return -1;
+    const name = p.name.toLowerCase();
+    const theme = words.some((w) => name.includes(w)) ? 100 : 0;
+    return theme + (p.images.length ? 50 : 0) + (depts.length - d) * 10 + Math.log1p(p.orders ?? 0) * 5 + (p.price !== null ? 2 : 0);
+  };
+  const ranked = products
+    .filter(ok)
+    .map((p) => ({ p, s: score(p) }))
+    .filter((x) => x.s >= 0)
+    .sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name));
+  // Spread the range: at most 2 from one group.
+  const perGroup = new Map<string, number>();
+  const out: { product: Product; qty: number; similar: true }[] = [];
+  for (const { p } of ranked) {
+    const n = perGroup.get(p.category) ?? 0;
+    if (n >= 2) continue;
+    perGroup.set(p.category, n + 1);
+    out.push({ product: p, qty: 1, similar: true });
+    if (out.length >= limit) break;
+  }
+  return out;
 }

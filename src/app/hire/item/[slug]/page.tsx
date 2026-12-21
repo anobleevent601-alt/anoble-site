@@ -6,6 +6,7 @@ import { Picture } from "@/components/Picture";
 import { ProductCard } from "@/components/ProductCard";
 import { SHOP, SITE } from "@/config/site";
 import { WORK } from "@/data/work";
+import { coverOf } from "@/lib/photos";
 import { money } from "@/lib/format";
 import { getCatalog, getProduct, listCategories, listProducts } from "@/lib/catalog";
 import { JsonLd } from "@/components/JsonLd";
@@ -156,7 +157,7 @@ export default async function ItemPage({ params }: Props) {
             <div className="grid" style={{ ["--min" as string]: "280px" }}>
               {seenAt.map((w) => (
                 <Link key={w.slug} href={`/work/${w.slug}`} className="stack" style={{ ["--gap" as string]: "8px" }}>
-                  <Picture alt={w.title} label="Event photo with this piece" style={{ height: 240 }} />
+                  <Picture src={coverOf(w.photos)} alt={w.title} label="Event photo with this piece" style={{ height: 240 }} />
                   <span style={{ fontWeight: 600 }}>{w.title.replace(/:.*$/, "")} →</span>
                 </Link>
               ))}

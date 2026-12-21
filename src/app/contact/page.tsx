@@ -38,7 +38,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               Call {SITE.phone}
             </a>
           </div>
-          <Picture alt="" label="Warehouse photo or map" style={{ flex: "1 1 420px", aspectRatio: "16 / 9" }} />
+          <Picture src="/photos/hero-hero-shots/12.webp" alt="A finished A Noble Event stage and theming" label="Warehouse photo or map" style={{ flex: "1 1 420px", aspectRatio: "16 / 9" }} />
         </div>
       </section>
     </>

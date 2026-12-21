@@ -18,6 +18,7 @@ export type Service = {
   points: string[];
   cta: { label: string; href: string };
   img: string;
+  src?: string;
 };
 
 /** Order agreed with Nia (18 Dec 2026): styling, production, exhibition, then management. */
@@ -34,6 +35,7 @@ export const SERVICES: Service[] = [
     points: ["Creative direction and concepts", "Event styling and theming", "Spatial design and 3D visuals", "Bespoke pieces from our workshop"],
     cta: { label: "Shop styling hire", href: "/hire" },
     img: "Styled event, tablescape or theming photo",
+    src: "/photos/hero-hero-shots/45.webp",
   },
   {
     slug: "production",
@@ -48,6 +50,7 @@ export const SERVICES: Service[] = [
     points: ["Staging and rigging", "Lighting design and operation", "Audio visual and vision", "Furniture, decor, bars and props for hire"],
     cta: { label: "Shop production hire", href: "/hire?dept=production" },
     img: "Stage, lighting or audio visual photo",
+    src: "/photos/hero-hero-shots/11.webp",
   },
   {
     slug: "exhibition",
@@ -61,6 +64,7 @@ export const SERVICES: Service[] = [
     points: ["Exhibition stands and displays", "Brand activations and pop-ups", "Timber, metal and CNC fabrication", "Scenic art, props and sculpture"],
     cta: { label: "See activations", href: "/activations" },
     img: "Exhibition stand or activation photo",
+    src: "/photos/hero-hero-shots/82.webp",
   },
   {
     slug: "event-management",
@@ -74,6 +78,7 @@ export const SERVICES: Service[] = [
     points: ["Strategy, budgets and venue sourcing", "Suppliers, logistics and run sheets", "Technical production", "On-site event managers"],
     cta: { label: "Start a project", href: "/contact" },
     img: "Event management photo: crowd, gala or conference",
+    src: "/photos/hero-hero-shots/12.webp",
   },
 ];
 

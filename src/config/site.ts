@@ -129,6 +129,6 @@ export const INSTAGRAM_HANDLE = "anobleevent";
  * /public/hero/ and set src, e.g. "/hero/home.jpg" (2400px wide, landscape).
  */
 export const HOME_HERO: { src: string | null; alt: string } = {
-  src: null,
+  src: "/photos/hero-hero-shots/145.webp",
   alt: "An A Noble Event production",
 };

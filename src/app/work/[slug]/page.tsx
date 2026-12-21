@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { Picture } from "@/components/Picture";
 import { ShopTheLook } from "@/components/ShopTheLook";
 import { WORK } from "@/data/work";
-import { findLookProduct } from "@/lib/catalog";
+import { findLookProduct, jobLookProducts } from "@/lib/catalog";
+import { photosOf } from "@/lib/photos";
 import type { Product } from "@/lib/rms/types";
 
-export const revalidate = 900;
+export const revalidate = 300; // shop the look fills in once the Current RMS job read is saved
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const w = WORK.find((x) => x.slug === slug);
-  return w ? { title: `${w.title} ${w.accent}`, description: w.meta } : {};
+  return w ? { title: `${w.title} ${w.accent}`.trim(), description: w.meta } : {};
 }
 
 export default async function CaseStudyPage({ params }: Props) {
@@ -29,7 +30,23 @@ export default async function CaseStudyPage({ params }: Props) {
   const next = WORK[(i + 1) % WORK.length];
 
   const products = await Promise.all(w.look.map((l) => findLookProduct(l)));
-  const pieces = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
+  const photos = photosOf(w.photos);
+  const cover = photos[0];
+  const facts = [
+    ["Year", w.year],
+    ["Venue", w.venue],
+    ["Guests", w.guests],
+    ["We did", w.did],
+  ].filter(([, v]) => v && !/^\[/.test(v));
+  const story = [
+    ["The brief", w.brief],
+    ["What we built", w.built],
+    ["Result", w.result],
+  ].filter(([, v]) => v) as [string, string][];
+  const placed = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
+  // Everything else hired for this job, from its Current RMS order.
+  const fromOrder = (await jobLookProducts(w.photos)).filter((x) => !placed.some((p) => p.product.id === x.product.id));
+  const pieces = [...placed, ...fromOrder];
 
   return (
     <>
@@ -43,24 +60,27 @@ export default async function CaseStudyPage({ params }: Props) {
           </h1>
         </div>
         <dl style={{ flex: "1 1 260px", margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 20px", fontSize: 14 }}>
-          <dt className="muted">Venue</dt>
-          <dd style={{ margin: 0 }}>{w.venue}</dd>
-          <dt className="muted">Guests</dt>
-          <dd style={{ margin: 0 }}>{w.guests}</dd>
-          <dt className="muted">We did</dt>
-          <dd style={{ margin: 0 }}>{w.did}</dd>
+          {facts.map(([k, v]) => (
+            <div key={k} style={{ display: "contents" }}>
+              <dt className="muted">{k}</dt>
+              <dd style={{ margin: 0 }}>{v}</dd>
+            </div>
+          ))}
         </dl>
       </section>
 
-      {pieces.length > 0 && <ShopTheLook pieces={pieces} label={w.title} />}
+      {pieces.length > 0 && cover ? (
+        <ShopTheLook pieces={pieces} label={w.title} src={cover.src} />
+      ) : cover ? (
+        <section className="wrap" style={{ paddingBottom: 40 }}>
+          <Picture src={cover.src} alt={w.title} style={{ aspectRatio: "16 / 9" }} />
+        </section>
+      ) : null}
 
+      {story.length > 0 && (
       <section className="round panel-warm">
         <div className="wrap grid" style={{ ["--min" as string]: "260px", gap: 32, padding: "56px var(--gutter)" }}>
-          {[
-            ["The brief", w.brief],
-            ["What we built", w.built],
-            ["Result", w.result],
-          ].map(([k, v]) => (
+          {story.map(([k, v]) => (
             <div key={k} className="stack" style={{ ["--gap" as string]: "8px" }}>
               <p className="eyebrow eyebrow--red">{k}</p>
               <p style={{ margin: 0, fontSize: 17 }}>{v}</p>
@@ -68,12 +88,22 @@ export default async function CaseStudyPage({ params }: Props) {
           ))}
         </div>
       </section>
+      )}
 
-      <section className="wrap grid" style={{ ["--min" as string]: "280px", padding: "40px var(--gutter)" }}>
-        <Picture alt="" label="Detail shot" style={{ height: 360 }} />
-        <Picture alt="" label="Build in progress (behind the scenes)" style={{ height: 360 }} />
-        <Picture alt="" label="Guests in the space" style={{ height: 360 }} />
-      </section>
+      {photos.length > 1 && (
+        <section className="wrap stack" style={{ padding: "40px var(--gutter)", ["--gap" as string]: "20px" }}>
+          <h2 className="h h--m">
+            From the <span className="acc">event</span>
+          </h2>
+          <div className="gallery">
+            {photos.slice(1).map((p) => (
+              <a key={p.i} href={p.src} className="gallery__item" style={{ aspectRatio: `${p.w} / ${p.h}` }}>
+                <img src={p.thumb} alt="" loading="lazy" width={p.w} height={p.h} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="round panel-cherry">
         <div className="wrap row between" style={{ padding: "48px var(--gutter)", gap: 20 }}>

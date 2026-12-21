@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/sync-popularity",
       "schedule": "0 16 * * 0"
+    },
+    {
+      "path": "/api/cron/sync-job-looks",
+      "schedule": "30 16 * * 0"
     }
   ]
 }

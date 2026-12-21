@@ -5,14 +5,15 @@ import { Partners } from "@/components/Partners";
 import { ProductCard } from "@/components/ProductCard";
 import { HOME_HERO } from "@/config/site";
 import { SERVICES } from "@/data/copy";
-import { WORK } from "@/data/work";
+import { FEATURED_WORK } from "@/data/work";
+import { hero } from "@/lib/photos";
 import { getCatalog } from "@/lib/catalog";
 import { isPart, momentsWithStock, rankProducts } from "@/lib/merch";
 
 const DEPTS = [
-  { n: "01", t: "Production", s: "Staging, pipe and drape, truss, vision", img: "Staging, rigging, lighting, vision", href: "/hire?dept=production" },
-  { n: "02", t: "Styling", s: "Decor, furniture, bars, drapes, props", img: "Decor, table decor, linen, furniture, flats, drapes", href: "/hire?dept=styling" },
-  { n: "03", t: "Exhibition", s: "Flooring, frames, counters, modular bars", img: "Exhibition and display", href: "/hire?dept=exhibition" },
+  { n: "01", t: "Production", s: "Staging, pipe and drape, truss, vision", img: "Staging, rigging, lighting, vision", src: hero(118, true), href: "/hire?dept=production" },
+  { n: "02", t: "Styling", s: "Decor, furniture, bars, drapes, props", img: "Decor, table decor, linen, furniture, flats, drapes", src: hero(39, true), href: "/hire?dept=styling" },
+  { n: "03", t: "Exhibition", s: "Flooring, frames, counters, modular bars", img: "Exhibition and display", src: hero(131, true), href: "/hire?dept=exhibition" },
 ];
 
 const MARQUEE = ["Event management", "Styling", "Theming", "Production", "Audio visual", "Staging hire", "Lighting", "Activations", "Exhibitions", "Set design"];
@@ -96,7 +97,7 @@ export default async function Home() {
           <h2 className="h h--xl">
             Selected <span className="acc">work</span>
           </h2>
-          <WorkGrid work={WORK} />
+          <WorkGrid work={FEATURED_WORK} filters={false} />
         </div>
       </section>
 
@@ -113,7 +114,7 @@ export default async function Home() {
           {DEPTS.map((c) => (
             <Link key={c.n} href={c.href} className="wk stack" style={{ ["--gap" as string]: "8px" }}>
               <div style={{ overflow: "hidden", position: "relative", borderRadius: 20 }}>
-                <Picture alt={c.t} label={c.img} style={{ height: 420 }} />
+                <Picture src={c.src} alt={c.t} label={c.img} style={{ height: 420 }} />
                 <span className="h" style={{ position: "absolute", left: 16, bottom: 10, fontSize: 96, color: "#fff", mixBlendMode: "difference" }} aria-hidden="true">
                   {c.n}
                 </span>

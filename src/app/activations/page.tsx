@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActivationForm } from "@/components/ActivationForm";
 import { Picture } from "@/components/Picture";
 import { WORK } from "@/data/work";
+import { coverOf, hero } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "Brand Activations Brisbane: Pop-ups, Launches and Exhibition Stands",
@@ -11,16 +12,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/activations" },
 };
 
-/** Rotating 3D showcase at the top. Swap labels for real photos as they arrive. */
+/** Rotating 3D showcase at the top, from the client photo library. */
 const SHOWCASE = [
-  { t: "Brand pop-up", k: "Activation", img: "Activation photo 1" },
-  { t: "Expo stand", k: "Exhibition", img: "Activation photo 2" },
-  { t: "Product launch", k: "Launch", img: "Activation photo 3" },
-  { t: "Festival bar", k: "Sponsorship", img: "Activation photo 4" },
-  { t: "Giant props", k: "Installation", img: "Activation photo 5" },
-  { t: "Sampling space", k: "Brand experience", img: "Activation photo 6" },
-  { t: "Touring set", k: "Roadshow", img: "Activation photo 7" },
-  { t: "Photo moment", k: "Installation", img: "Activation photo 8" },
+  { t: "Bonds pop-up", k: "Activation", img: "Activation photo 1", src: hero(111, true) },
+  { t: "Expo stand", k: "Exhibition", img: "Activation photo 2", src: hero(82, true) },
+  { t: "Car reveal", k: "Launch", img: "Activation photo 3", src: hero(73, true) },
+  { t: "Light-up letters", k: "Celebration", img: "Activation photo 4", src: hero(51, true) },
+  { t: "Giant props", k: "Installation", img: "Activation photo 5", src: hero(133, true) },
+  { t: "Mini golf", k: "Brand experience", img: "Activation photo 6", src: hero(3, true) },
+  { t: "Movie premiere", k: "Launch", img: "Activation photo 7", src: hero(121, true) },
+  { t: "Photo moment", k: "Installation", img: "Activation photo 8", src: hero(61, true) },
 ];
 
 const TYPES = [
@@ -53,7 +54,7 @@ const CAPABILITIES = [
 ];
 
 export default function ActivationsPage() {
-  const activationWork = WORK.filter((w) => w.type === "Activation" || w.type === "Exhibition");
+  const activationWork = WORK.filter((w) => w.type === "Activation" || w.type === "Exhibition").slice(0, 12);
   return (
     <>
       <section className="wrap stack" style={{ paddingTop: 40, paddingBottom: 32, ["--gap" as string]: "20px" }}>
@@ -76,7 +77,7 @@ export default function ActivationsPage() {
         <div className="ring" style={{ ["--n" as string]: SHOWCASE.length }}>
           {SHOWCASE.map((c, i) => (
             <figure key={c.t} className="ring__card" style={{ ["--i" as string]: i }}>
-              <Picture alt={c.t} label={c.img} variant="dark" style={{ position: "absolute", inset: 0, borderRadius: 0 }} />
+              <Picture src={c.src} alt={c.t} label={c.img} variant="dark" style={{ position: "absolute", inset: 0, borderRadius: 0 }} />
               <figcaption>
                 <span className="eyebrow" style={{ color: "rgba(255,255,255,.8)" }}>{c.k}</span>
                 <span className="h h--m">{c.t}</span>
@@ -135,10 +136,13 @@ export default function ActivationsPage() {
           <h2 className="h h--l">
             Recent <span className="acc">activations</span>
           </h2>
+          <p style={{ margin: 0 }}>
+            <Link href="/work" style={{ textDecoration: "underline" }}>See all our work</Link>
+          </p>
           <div className="grid grid--fit" style={{ ["--min" as string]: "300px" }}>
             {activationWork.map((w) => (
               <Link key={w.slug} href={`/work/${w.slug}`} className="wk stack" style={{ ["--gap" as string]: "8px" }}>
-                <Picture alt={w.title} label={`${w.title} ${w.accent}`} style={{ aspectRatio: "4 / 3" }} />
+                <Picture src={coverOf(w.photos)} alt={w.title} label={`${w.title} ${w.accent}`} style={{ aspectRatio: "4 / 3" }} />
                 <p className="h h--m" style={{ margin: 0 }}>{w.title} <span className="acc">{w.accent}</span></p>
                 <p className="eyebrow">{w.meta}</p>
               </Link>
