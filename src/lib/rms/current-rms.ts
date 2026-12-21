@@ -225,6 +225,24 @@ export async function fetchRawProducts(): Promise<RmsProduct[]> {
   return all;
 }
 
+/** One page of active products, as Current RMS returns it (for the cached read in lib/catalog). */
+export async function fetchRawProductPage(page: number): Promise<RmsProduct[]> {
+  const qs = new URLSearchParams({ page: String(page), per_page: String(PER_PAGE), "q[active_eq]": "true" });
+  qs.append("include[]", "accessories");
+  const data = await rmsGet<RmsPage>(`/products?${qs}`);
+  return data.products ?? [];
+}
+
+export const RMS_PER_PAGE = PER_PAGE;
+export const RMS_MAX_PAGES = MAX_PAGES;
+
+/** Current signed photo link for one product (these expire after ~90 minutes). */
+export async function fetchProductPhotoUrl(id: string): Promise<string | null> {
+  const data = await rmsGet<{ product?: RmsProduct }>(`/products/${encodeURIComponent(id)}`);
+  const icon = data.product?.icon;
+  return icon?.url || icon?.thumb_url || null;
+}
+
 export async function fetchCatalogFromRms(): Promise<Catalog> {
   return mapProducts(await fetchRawProducts());
 }

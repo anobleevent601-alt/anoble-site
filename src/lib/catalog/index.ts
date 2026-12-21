@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { CATALOG_RULES } from "@/config/site";
 import { SAMPLE_CATALOG } from "@/data/catalog";
-import { fetchCatalogFromRms, rmsConfigured } from "@/lib/rms/current-rms";
+import { fetchRawProductPage, mapProducts, RMS_MAX_PAGES, RMS_PER_PAGE, rmsConfigured, type RmsProduct } from "@/lib/rms/current-rms";
 import { fetchPopularity, type Popularity } from "@/lib/rms/popularity";
 import { isPart, norm } from "@/lib/merch";
 import { JOBS } from "@/data/jobs";
@@ -20,8 +20,9 @@ import type { Catalog, Product } from "@/lib/rms/types";
  * Current RMS and saves it as one JSON file in Vercel Blob. Every page reads
  * that saved copy. If Current RMS is down, the sync fails and the last good
  * copy stays in place, so the shop keeps working with yesterday's data.
- * Until the first sync has run, the site uses the sample catalogue bundled
- * with the code.
+ * Until the first sync has run, the site reads Current RMS through Next's
+ * data cache (refreshed daily in the background, see loadCachedRms), and
+ * falls back to the sample catalogue bundled with the code.
  */
 
 export const SNAPSHOT_PATH = "catalog/latest.json";
@@ -71,42 +72,57 @@ export function applyRules(c: Catalog): Catalog {
 }
 
 /**
- * Review copies only (Vercel preview deployments): with no saved copy yet,
- * read Current RMS directly and keep it in memory for 30 minutes (RMS photo
- * links last ~90). Too big for the Next data cache, hence memory.
- * The live site never does this; it only uses the saved copy.
+ * No saved copy in Blob yet: read Current RMS through Next's data cache instead.
+ * Each page of 100 products is cached on its own (one big entry is over the
+ * cache's 2 MB limit) and refreshed in the background once a day, so visitors
+ * get the cached copy straight away and an RMS outage keeps the last good copy.
+ * Photo links are left out (they expire); pages use /api/rms-photo/<id>, which
+ * the CDN caches for a day.
  */
-let preview: { at: number; data: Promise<Catalog | null> } | null = null;
-/** Product id -> current signed RMS photo link (review copies only). */
-const previewPhotos = new Map<string, string>();
+const rmsPage = unstable_cache(
+  async (page: number): Promise<RmsProduct[]> =>
+    (await fetchRawProductPage(page)).map((p) => ({
+      // Only what mapProducts reads, to keep each cache entry small.
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      active: p.active,
+      accessory_only: p.accessory_only,
+      tag_list: p.tag_list,
+      product_group: p.product_group ? { id: p.product_group.id, name: p.product_group.name } : null,
+      icon: p.icon?.url || p.icon?.thumb_url ? { url: "photo" } : null,
+      rental_rate: p.rental_rate ? { price: p.rental_rate.price } : null,
+      accessories: p.accessories?.map((a) => ({ related_name: a.related_name, quantity: a.quantity })) ?? null,
+    })),
+  ["rms-products-page-v1"],
+  { revalidate: 24 * 3600, tags: ["catalog"] },
+);
 
-function loadLivePreview(): Promise<Catalog | null> {
-  if (process.env.VERCEL_ENV !== "preview" || !rmsConfigured()) return Promise.resolve(null);
-  if (!preview || Date.now() - preview.at > 30 * 60_000) {
-    preview = {
+let cachedRead: { at: number; data: Promise<Catalog | null> } | null = null;
+
+function loadCachedRms(): Promise<Catalog | null> {
+  if (!rmsConfigured()) return Promise.resolve(null);
+  // Re-check the data cache at most once a minute per server.
+  if (!cachedRead || Date.now() - cachedRead.at > 60_000) {
+    cachedRead = {
       at: Date.now(),
-      // Pages link to /api/rms-photo/<id>, which redirects to a fresh RMS link,
-      // so photos never expire and pages stay small.
-      data: fetchCatalogFromRms()
-        .then((c) => {
-          previewPhotos.clear();
-          for (const p of c.products) if (p.images[0]) previewPhotos.set(p.id, p.images[0]);
-          return { ...c, products: c.products.map((p) => ({ ...p, images: p.images.length ? [`/api/rms-photo/${p.id}`] : [] })) };
-        })
-        .catch((err) => {
-        console.warn("[catalog] preview read of Current RMS failed:", (err as Error).message);
-        preview = null;
+      data: (async () => {
+        const raw: RmsProduct[] = [];
+        for (let page = 1; page <= RMS_MAX_PAGES; page++) {
+          const batch = await rmsPage(page);
+          raw.push(...batch);
+          if (batch.length < RMS_PER_PAGE) break;
+        }
+        const c = mapProducts(raw);
+        return { ...c, products: c.products.map((p) => ({ ...p, images: p.images.length ? [`/api/rms-photo/${p.id}`] : [] })) };
+      })().catch((err) => {
+        console.warn("[catalog] cached read of Current RMS failed:", (err as Error).message);
+        cachedRead = null;
         return null;
       }),
     };
   }
-  return preview.data;
-}
-
-/** Review copies only: the current RMS photo link for a product. */
-export async function previewPhotoUrl(id: string) {
-  await loadLivePreview();
-  return previewPhotos.get(id) ?? null;
+  return cachedRead.data;
 }
 
 /* ---------- Order history (what gets ordered), for ranking ---------- */
@@ -142,7 +158,7 @@ let previewPopularityRun: Promise<Popularity | null> | null = null;
 async function loadPopularity(): Promise<Popularity | null> {
   const saved = await loadSavedPopularity().catch(() => null);
   if (saved) return saved;
-  if (process.env.VERCEL_ENV !== "preview" || !rmsConfigured()) return null;
+  if (!rmsConfigured()) return null;
   if (!previewPopularityRun) {
     previewPopularityRun = previewPopularity().catch((err) => {
       console.warn("[catalog] preview order history read failed:", (err as Error).message);
@@ -173,7 +189,7 @@ export function applyPopularity(c: Catalog, pop: Popularity | null): Catalog {
 /** The catalogue for this request (saved Current RMS copy, else on review copies a direct read, else the bundled sample). */
 export const getCatalog = cache(async (): Promise<Catalog> => {
   const [base, pop] = await Promise.all([
-    (async () => (await loadSnapshot()) ?? (await loadLivePreview()) ?? SAMPLE_CATALOG)(),
+    (async () => (await loadSnapshot()) ?? (await loadCachedRms()) ?? SAMPLE_CATALOG)(),
     rmsConfigured() ? loadPopularity() : Promise.resolve(null),
   ]);
   return applyRules(applyPopularity(base, pop));
