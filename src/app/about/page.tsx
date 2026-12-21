@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
+import { faqLd } from "@/lib/seo";
 import { LogoWall } from "@/components/Partners";
 import { Picture } from "@/components/Picture";
 import { DELIVERY_ZONES, PICKUP, SHOP, SITE } from "@/config/site";
@@ -11,7 +13,7 @@ import { TEAM_XMAS_COUNT } from "@/data/jobs";
 const WORKSHOP = [99, 91, 114, 126, 89, 128, 107, 135];
 
 export const metadata: Metadata = {
-  title: "About A Noble Event: Brisbane Event Management and Production Team",
+  title: { absolute: "About A Noble Event: Brisbane Event Styling and Production Team" },
   description:
     "Meet the A Noble Event team: event management, styling, production and fabrication specialists in Brisbane. Plus our clients, sustainability commitment, hire terms and FAQs.",
   alternates: { canonical: "/about" },
@@ -193,6 +195,7 @@ export default function AboutPage() {
         </div>
       </section>
 
+      <JsonLd data={faqLd(FAQS.map(([q, a]) => ({ q, a })))} />
       <section id="faqs" className="round panel-cherry" style={{ scrollMarginTop: 100 }}>
         <div className="wrap" style={{ padding: "56px var(--gutter)", display: "flex", flexWrap: "wrap", gap: 40 }}>
           <h2 className="h h--l" style={{ flex: "1 1 280px" }}>

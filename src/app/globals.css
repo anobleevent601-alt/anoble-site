@@ -1330,3 +1330,18 @@ legend {
 .gallery__item:hover img {
   transform: scale(1.03);
 }
+
+/* Landing page FAQs (light panels) */
+.faq {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 14px 0;
+}
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 17px;
+}
+.faq p {
+  margin: 8px 0 0;
+  max-width: 720px;
+}

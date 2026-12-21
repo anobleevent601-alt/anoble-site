@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Picture } from "@/components/Picture";
 import { SITE } from "@/config/site";
 import { INTRO, SERVICES } from "@/data/copy";
+import { AREA_LANDINGS, SERVICE_LANDINGS, landingHref } from "@/data/landing";
 
 export const metadata: Metadata = {
-  title: "Event Services Brisbane: Styling, Production, Exhibitions and Event Management",
+  title: "Event Services Brisbane: Styling and Production",
   description:
     "Creative event styling, staging, lighting and audio visual production, exhibition stands, brand activations and full event management from one Brisbane team.",
   alternates: { canonical: "/services" },
@@ -40,14 +41,32 @@ export default function ServicesPage() {
               </div>
             </div>
             <div style={{ flex: "1 1 380px" }} className="stack">
-              <Picture src={s.src} alt="" label={s.img} style={{ aspectRatio: "4 / 3" }} />
+              <Picture src={s.src} alt={`${s.t} by A Noble Event`} label={s.img} style={{ aspectRatio: "4 / 3" }} />
               <ul className="ticks">
                 {s.points.map((d) => <li key={d}>{d}</li>)}
               </ul>
+              <nav className="row" style={{ ["--gap" as string]: "8px" }} aria-label={`More on ${s.t}`}>
+                {SERVICE_LANDINGS.filter((l) => l.service === s.slug).map((l) => (
+                  <Link key={l.slug} href={landingHref(l)} className="chip chip--line">{l.name} →</Link>
+                ))}
+              </nav>
             </div>
           </div>
         </section>
       ))}
+      <section className="wrap stack" style={{ paddingTop: 56, ["--gap" as string]: "12px" }}>
+        <h2 className="h h--m">
+          Where we <span className="acc">work</span>
+        </h2>
+        <p style={{ margin: 0, maxWidth: 680 }}>
+          From our Brisbane warehouse and workshop we deliver events across South East Queensland and around Australia.
+        </p>
+        <nav className="row" style={{ ["--gap" as string]: "8px" }} aria-label="Areas">
+          {AREA_LANDINGS.map((l) => (
+            <Link key={l.slug} href={landingHref(l)} className="chip chip--line">Event hire {l.name}</Link>
+          ))}
+        </nav>
+      </section>
       <section className="wrap section">
         <div className="row between end" style={{ gap: 20, borderTop: "2px solid var(--ink)", paddingTop: 28 }}>
           <p style={{ margin: 0, maxWidth: 620 }}>
