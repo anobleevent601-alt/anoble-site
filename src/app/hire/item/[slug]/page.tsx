@@ -92,8 +92,8 @@ export default async function ItemPage({ params }: Props) {
           <Link href="/">Home</Link> / <Link href="/hire">Styling</Link> / <Link href={`/hire?group=${product.category}`}>{cat?.name}</Link>
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
-          <div style={{ flex: "999 1 520px", minWidth: 0 }} className="stack">
-            <Picture variant="tile" src={product.images[0]} alt={product.name} label={gallery[0]} style={{ aspectRatio: "1", fontSize: 14, maxWidth: 640 }} />
+          <div style={{ flex: "1 1 480px", maxWidth: 640, minWidth: 0 }} className="stack">
+            <Picture variant="tile" src={product.images[0]} alt={product.name} label={gallery[0]} style={{ aspectRatio: "1", fontSize: 14 }} />
             {product.images.length > 1 || !product.images.length ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12 }}>
               {gallery.map((g, i) => (
