@@ -78,7 +78,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <ShopTheLook pieces={pieces} label={w.title} src={cover.src} w={cover.w} h={cover.h} />
       ) : cover ? (
         <section className="wrap" style={{ paddingBottom: 40 }}>
-          <Picture src={cover.src} alt={w.title} style={{ aspectRatio: "16 / 9" }} />
+          <Picture eager src={cover.src} alt={w.title} style={{ aspectRatio: "16 / 9" }} />
         </section>
       ) : null}
 

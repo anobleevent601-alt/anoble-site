@@ -28,7 +28,7 @@ export function ShopTheLook({ pieces, label, src, w = 16, h = 10 }: { pieces: Pi
       <div style={{ flex: "999 1 560px", minWidth: 0 }}>
         {/* Whole photo at its own shape (no crop), so each pin sits on its piece. */}
         <div style={{ position: "relative", width: `min(100%, calc(78vh * ${w} / ${h}))`, aspectRatio: `${w} / ${h}`, margin: "0 auto" }}>
-          <Picture src={src} alt={label} label="Event photo" style={{ position: "absolute", inset: 0, fontSize: 14 }} />
+          <Picture eager src={src} alt={label} label="Event photo" style={{ position: "absolute", inset: 0, fontSize: 14 }} />
           {pieces.map((p, i) => p.x == null || p.y == null ? null : (
             <button
               key={p.product.id}
