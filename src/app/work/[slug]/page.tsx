@@ -7,6 +7,13 @@ import { WORK } from "@/data/work";
 import { findLookProduct, jobLookProducts } from "@/lib/catalog";
 import { photosOf } from "@/lib/photos";
 import type { Product } from "@/lib/rms/types";
+import { JsonLd } from "@/components/JsonLd";
+import { JOB_TYPE_SEO } from "@/data/landing";
+import { jobBySlug } from "@/lib/photos";
+import { BUSINESS_ID, abs, breadcrumbs, clip } from "@/lib/seo";
+
+/** Plain job name, e.g. "SPAR Hollywood Gala" from "SPAR Hollywood Gala: a night in old". */
+const plain = (title: string) => title.replace(/:.*$/, "").trim();
 
 export const revalidate = 300; // shop the look fills in once the Current RMS job read is saved
 
@@ -19,7 +26,22 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const w = WORK.find((x) => x.slug === slug);
-  return w ? { title: `${w.title} ${w.accent}`.trim(), description: w.meta } : {};
+  if (!w) return {};
+  const label = JOB_TYPE_SEO[w.type].label;
+  const name = plain(w.title);
+  const cover = photosOf(w.photos)[0];
+  const n = jobBySlug(w.photos)?.dims.length ?? 0;
+  const venue = w.venue && !/^\[/.test(w.venue) ? ` at ${w.venue}` : "";
+  return {
+    title: `${name}: ${label}`,
+    description: clip(
+      w.brief && !/^\[/.test(w.brief)
+        ? w.brief
+        : `${name}: ${label.toLowerCase()} by A Noble Event${venue}, ${w.year}.${w.did ? ` We did the ${w.did.toLowerCase()}.` : ""} ${n > 1 ? `${n} photos from the job` : "Photos from the job"}, plus the hire pieces we used.`,
+    ),
+    alternates: { canonical: `/work/${w.slug}` },
+    openGraph: cover ? { images: [{ url: abs(cover.src), alt: name }] } : undefined,
+  };
 }
 
 export default async function CaseStudyPage({ params }: Props) {
@@ -53,12 +75,34 @@ export default async function CaseStudyPage({ params }: Props) {
   const all: { product: Product; qty: number; similar?: boolean; x?: number; y?: number }[] = [...fromOrder, ...placed];
   const pieces = [...all.filter((p) => p.x != null), ...all.filter((p) => p.x == null)];
 
+  const name = plain(w.title);
+  const seo = JOB_TYPE_SEO[w.type];
+  const realStory = story.filter(([, v]) => !/^\[/.test(v));
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CreativeWork",
+      name,
+      headline: `${w.title} ${w.accent}`.trim(),
+      genre: seo.label,
+      url: abs(`/work/${w.slug}`),
+      creator: { "@id": BUSINESS_ID },
+      dateCreated: jobBySlug(w.photos)?.date ?? w.year,
+      ...(w.venue && !/^\[/.test(w.venue) ? { locationCreated: { "@type": "Place", name: w.venue } } : {}),
+      ...(realStory.length ? { abstract: realStory.map(([, v]) => v).join(" ") } : {}),
+      image: photos.slice(0, 12).map((p) => abs(p.src)),
+      ...(pieces.length ? { mentions: pieces.slice(0, 20).map((p) => ({ "@type": "Product", name: p.product.name, url: abs(`/hire/item/${p.product.slug}`) })) } : {}),
+    },
+    breadcrumbs([["Our work", "/work"], [name, `/work/${w.slug}`]]),
+  ];
+
   return (
     <>
+      <JsonLd data={ld} />
       <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 32, justifyContent: "space-between", alignItems: "flex-end", padding: "40px var(--gutter) 28px" }}>
         <div style={{ flex: "999 1 600px" }} className="stack">
           <p className="crumbs">
-            <Link href="/work">Our work</Link> / {w.type}
+            <Link href="/">Home</Link> / <Link href="/work">Our work</Link> / <Link href={seo.href}>{seo.label}</Link>
           </p>
           <h1 className="title" style={{ fontSize: "clamp(44px, 6vw, 96px)" }}>
             {w.title} <span style={{ color: "var(--red)" }}>{w.accent}</span>
@@ -78,9 +122,19 @@ export default async function CaseStudyPage({ params }: Props) {
         <ShopTheLook pieces={pieces} label={w.title} src={cover.src} w={cover.w} h={cover.h} />
       ) : cover ? (
         <section className="wrap" style={{ paddingBottom: 40 }}>
-          <Picture eager src={cover.src} alt={w.title} style={{ aspectRatio: "16 / 9" }} />
+          <Picture eager src={cover.src} alt={`${name}, ${seo.label.toLowerCase()} by A Noble Event`} style={{ aspectRatio: "16 / 9" }} />
         </section>
       ) : null}
+
+      {realStory.length === 0 && (
+        <section className="wrap" style={{ paddingBottom: 24 }}>
+          <p style={{ margin: 0, maxWidth: 760, fontSize: 17 }}>
+            {name} ({w.year}): {seo.label.toLowerCase()} by A Noble Event{w.did ? `, covering ${w.did.toLowerCase()}` : ""}.
+            {pieces.length > 0 ? " The hire pieces from the job are listed with the photo, so you can add them to your own quote." : " See the photos from the event below."}
+            {" "}More about our <Link href={seo.href} style={{ textDecoration: "underline" }}>{seo.guide}</Link>.
+          </p>
+        </section>
+      )}
 
       {story.length > 0 && (
       <section className="round panel-warm">
@@ -101,9 +155,9 @@ export default async function CaseStudyPage({ params }: Props) {
             From the <span className="acc">event</span>
           </h2>
           <div className="gallery">
-            {photos.slice(1).map((p) => (
+            {photos.slice(1).map((p, k) => (
               <a key={p.i} href={p.src} className="gallery__item" style={{ aspectRatio: `${p.w} / ${p.h}` }}>
-                <img src={p.thumb} alt="" loading="lazy" width={p.w} height={p.h} />
+                <img src={p.thumb} alt={`${name}, ${seo.label.toLowerCase()}, photo ${k + 2}`} loading="lazy" width={p.w} height={p.h} />
               </a>
             ))}
           </div>

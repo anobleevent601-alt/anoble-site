@@ -4,7 +4,7 @@ import { Picture } from "@/components/Picture";
 import { SITE } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Contact A Noble Event: Start Your Event Project in Brisbane",
+  title: { absolute: "Contact A Noble Event: Event Styling and Hire, Brisbane" },
   alternates: { canonical: "/contact" },
   description: "Tell us about your event, or visit our warehouse in Brisbane.",
 };

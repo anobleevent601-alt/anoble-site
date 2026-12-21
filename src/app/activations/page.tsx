@@ -6,7 +6,7 @@ import { WORK } from "@/data/work";
 import { coverOf, hero } from "@/lib/photos";
 
 export const metadata: Metadata = {
-  title: "Brand Activations Brisbane: Pop-ups, Launches and Exhibition Stands",
+  title: "Brand Activations and Pop-ups Brisbane",
   description:
     "Custom brand activations, pop-ups, product launches, sampling spaces and exhibition stands, designed and built in our Brisbane workshop. Tell us the idea and get a custom quote.",
   alternates: { canonical: "/activations" },

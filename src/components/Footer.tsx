@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE } from "@/config/site";
+import { AREA_LANDINGS, SERVICE_LANDINGS, landingHref } from "@/data/landing";
 
 export function Footer() {
   return (
@@ -26,6 +27,15 @@ export function Footer() {
             <Link href="/about#hire-terms">Hire terms</Link>
             <Link href="/about#delivery">Delivery zones</Link>
           </div>
+          <nav className="stack" style={{ ["--gap" as string]: "6px" }} aria-label="Services">
+            <b style={{ color: "#fff" }}>Services</b>
+            {SERVICE_LANDINGS.map((l) => (
+              <Link key={l.slug} href={landingHref(l)}>{l.name}</Link>
+            ))}
+            {AREA_LANDINGS.map((l) => (
+              <Link key={l.slug} href={landingHref(l)}>Event hire {l.name}</Link>
+            ))}
+          </nav>
           <div className="stack" style={{ ["--gap" as string]: "6px" }}>
             <b style={{ color: "#fff" }}>Studio</b>
             <Link href="/work">Our work</Link>

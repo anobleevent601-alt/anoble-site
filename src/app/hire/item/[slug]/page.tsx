@@ -11,6 +11,7 @@ import { money } from "@/lib/format";
 import { getCatalog, getProduct, listCategories, listProducts } from "@/lib/catalog";
 import { JsonLd } from "@/components/JsonLd";
 import { isPart, norm } from "@/lib/merch";
+import { abs, clip } from "@/lib/seo";
 import type { Product } from "@/lib/rms/types";
 
 export const revalidate = 900;
@@ -26,14 +27,16 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).slug);
-  return p
-    ? {
-        title: `${p.name} Hire Brisbane`,
-        description: p.description ?? `Hire ${p.name} for your event in Brisbane and South East Queensland. Add it to a quote online.`,
-        alternates: { canonical: `/hire/item/${p.slug}` },
-        openGraph: p.images?.[0] ? { images: [p.images[0]] } : undefined,
-      }
-    : {};
+  if (!p) return {};
+  const cat = (await listCategories()).find((c) => c.slug === p.category);
+  const price = SHOP.showPrices && p.price !== null ? ` From ${money(p.price)} ${SHOP.rateLabel}.` : "";
+  const fallback = `Hire ${p.name}${p.size ? ` (${p.size})` : ""} for your event in Brisbane, the Gold Coast and South East Queensland.${price} Add it to a quote online${cat ? ` with more ${cat.name.toLowerCase()} hire` : ""}.`;
+  return {
+    title: `${p.name} Hire Brisbane`,
+    description: clip(p.description ? `${p.description}${price}` : fallback),
+    alternates: { canonical: `/hire/item/${p.slug}` },
+    openGraph: p.images?.[0] ? { images: [{ url: abs(p.images[0]), alt: p.name }] } : undefined,
+  };
 }
 
 export default async function ItemPage({ params }: Props) {
@@ -58,9 +61,10 @@ export default async function ItemPage({ params }: Props) {
       "@type": "Product",
       name: product.name,
       description: product.description ?? `${product.name} for event hire in Brisbane.`,
-      image: product.images.length ? product.images : undefined,
+      image: product.images.length ? product.images.map(abs) : undefined,
       sku: product.id,
       category: cat?.name,
+      ...(product.size ? { size: product.size } : {}),
       brand: { "@type": "Brand", name: SITE.name },
       offers:
         product.price !== null
@@ -69,6 +73,14 @@ export default async function ItemPage({ params }: Props) {
               url,
               priceCurrency: "AUD",
               price: product.price.toFixed(2),
+              priceSpecification: {
+                "@type": "UnitPriceSpecification",
+                price: product.price.toFixed(2),
+                priceCurrency: "AUD",
+                valueAddedTaxIncluded: SHOP.pricesIncludeGst,
+                unitText: SHOP.rateExplainer,
+              },
+              areaServed: { "@type": "State", name: "Queensland" },
               availability: "https://schema.org/InStock",
               businessFunction: "http://purl.org/goodrelations/v1#LeaseOut",
               seller: { "@id": `${SITE.url}/#business` },
@@ -81,7 +93,7 @@ export default async function ItemPage({ params }: Props) {
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
         { "@type": "ListItem", position: 2, name: "Event hire", item: `${SITE.url}/hire` },
-        ...(cat ? [{ "@type": "ListItem", position: 3, name: cat.name, item: `${SITE.url}/hire?group=${cat.slug}` }] : []),
+        ...(cat ? [{ "@type": "ListItem", position: 3, name: cat.name, item: `${SITE.url}/hire/${cat.slug}` }] : []),
         { "@type": "ListItem", position: cat ? 4 : 3, name: product.name, item: url },
       ],
     },
@@ -92,7 +104,7 @@ export default async function ItemPage({ params }: Props) {
       <JsonLd data={ld} />
       <section className="wrap stack" style={{ ["--gap" as string]: "20px", paddingTop: 24, paddingBottom: 56 }}>
         <p className="crumbs">
-          <Link href="/">Home</Link> / <Link href="/hire">Hire shop</Link> / <Link href={`/hire?group=${product.category}`}>{cat?.name}</Link>
+          <Link href="/">Home</Link> / <Link href="/hire">Hire shop</Link> / <Link href={`/hire/${product.category}`}>{cat?.name}</Link>
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 480px", maxWidth: 640, minWidth: 0 }} className="stack">
@@ -100,7 +112,7 @@ export default async function ItemPage({ params }: Props) {
             {product.images.length > 1 || !product.images.length ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12 }}>
               {gallery.map((g, i) => (
-                <Picture key={g} variant="tile" alt="" label={g} src={product.images[i]} style={{ aspectRatio: "1", fontSize: 11, outline: i === 0 ? "2px solid var(--red)" : "none", outlineOffset: -2 }} />
+                <Picture key={g} variant="tile" alt={product.images[i] ? `${product.name}, photo ${i + 1}` : ""} label={g} src={product.images[i]} style={{ aspectRatio: "1", fontSize: 11, outline: i === 0 ? "2px solid var(--red)" : "none", outlineOffset: -2 }} />
               ))}
             </div>
             ) : null}

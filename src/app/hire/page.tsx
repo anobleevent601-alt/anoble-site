@@ -7,7 +7,7 @@ import { momentsWithStock, rankProducts, resolveKits } from "@/lib/merch";
 import type { Department, Product } from "@/lib/rms/types";
 
 export const metadata: Metadata = {
-  title: "Event Hire Brisbane: Staging, Drape, Styling, Furniture and Exhibition",
+  title: "Event Hire Brisbane: Staging, Drape and Styling",
   description:
     "Browse and hire staging, pipe and drape, styling, decor, furniture, bars and exhibition stock in Brisbane. Add pieces or ready-made kits to a quote and our team sends your pricing.",
   alternates: { canonical: "/hire" },
@@ -57,6 +57,17 @@ export default async function HirePage({ searchParams }: { searchParams: Promise
         initialMoment={moment}
         intro={<KitRow kits={kits} />}
       />
+      {/* Plain links to every hire group page, for search engines and anyone who prefers a list. */}
+      <section className="wrap stack" style={{ padding: "8px var(--gutter) 56px", ["--gap" as string]: "14px" }}>
+        <h2 className="h h--s">Browse by category</h2>
+        <nav className="row" style={{ ["--gap" as string]: "8px" }} aria-label="Hire categories">
+          {categories
+            .filter((c) => c.slug !== "item" && c.slug !== "production" && products.some((p) => p.category === c.slug))
+            .map((c) => (
+              <Link key={c.slug} href={`/hire/${c.slug}`} className="chip chip--line">{c.name}</Link>
+            ))}
+        </nav>
+      </section>
     </>
   );
 }

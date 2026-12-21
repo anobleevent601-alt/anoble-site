@@ -20,10 +20,10 @@ const MARQUEE = ["Event management", "Styling", "Theming", "Production", "Audio 
 
 /** Home page "What we do" rows (Nia, 18 Dec 2026). */
 const WHAT_WE_DO = [
-  { t: "Event management", d: "Strategy, venues, suppliers and run sheets, on the day and every day before it.", href: "/services#event-management" },
+  { t: "Event management", d: "Strategy, venues, suppliers and run sheets, on the day and every day before it.", href: "/services/event-management-brisbane" },
   { t: "Activations", d: "Brand experiences people stop for, photograph and share. Custom quoted.", href: "/activations" },
-  { t: "Theming and styling", d: "Concepts, styling and custom builds that turn a room into a world.", href: "/services#styling" },
-  { t: "Staging and lighting", d: "Stages, truss, lighting, audio and vision for any venue size.", href: "/services#production" },
+  { t: "Theming and styling", d: "Concepts, styling and custom builds that turn a room into a world.", href: "/services/event-styling-brisbane" },
+  { t: "Staging and lighting", d: "Stages, truss, lighting, audio and vision for any venue size.", href: "/services/stage-hire-brisbane" },
 ];
 
 export default async function Home() {
