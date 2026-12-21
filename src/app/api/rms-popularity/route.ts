@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CATALOG_RULES } from "@/config/site";
 import { fetchRawProducts, rmsConfigured, rmsGet } from "@/lib/rms/current-rms";
 
 /**
@@ -197,9 +198,12 @@ export async function GET(req: Request) {
       /* groups are a nice-to-have */
     }
 
+    const hidden = (g: string) => CATALOG_RULES.excludedGroups.some((x) => g.toLowerCase().startsWith(x.toLowerCase()));
+    const ord = (r: { byState: Record<string, number> }) => r.byState["Order"] ?? 0;
     const rows = [...stats.values()]
       .map((s) => ({ ...s, ...(groupOf.get(s.id) ?? { group: "?", price: null, active: false }) }))
-      .sort((a, b) => b.opps - a.opps || b.qty - a.qty);
+      .filter((r) => url.searchParams.get("hidden") || !hidden(r.group))
+      .sort((a, b) => ord(b) - ord(a) || b.opps - a.opps || b.qty - a.qty);
 
     const groups = new Map<string, { opps: number; products: number }>();
     for (const r of rows) {
@@ -218,15 +222,15 @@ export async function GET(req: Request) {
       lines.push(`ITEM KINDS ${Object.entries(itemKinds).map(([k, v]) => `${k}=${v}`).join(", ")}`);
       lines.push("GROUPS (opps, products)");
       for (const [g, v] of [...groups.entries()].sort((a, b) => b[1].opps - a[1].opps).slice(0, 30)) lines.push(`${v.opps} ${v.products} ${g}`);
-      lines.push("TOP PRODUCTS (opps, qty, group, name, price, top months)");
-      for (const r of rows.slice(0, 150)) {
+      lines.push("TOP SHOP PRODUCTS (orders, all jobs, qty, group, name, price, top months)");
+      for (const r of rows.slice(0, 200)) {
         const peak = r.byMonth.map((v, i) => [v, i] as const).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([v, i]) => `${M[i]}${v}`).join(" ");
-        lines.push(`${r.opps} ${r.qty} | ${r.group} | ${r.name} | ${r.price ?? "-"} | ${peak}`);
+        lines.push(`${ord(r)} ${r.opps} ${r.qty} | ${r.group} | ${r.name.slice(0, 60)} | ${r.price ?? "-"} | ${r.active ? "" : "INACTIVE "}${peak}`);
       }
       lines.push("TOP BY EVENT MONTH");
       for (let m = 0; m < 12; m++) {
-        const best = rows.filter((r) => r.byMonth[m] > 0).sort((a, b) => b.byMonth[m] - a.byMonth[m]).slice(0, 10);
-        lines.push(`${M[m]}: ${best.map((r) => `${r.name} (${r.byMonth[m]})`).join("; ")}`);
+        const best = rows.filter((r) => r.byMonth[m] > 0).sort((a, b) => b.byMonth[m] - a.byMonth[m]).slice(0, 12);
+        lines.push(`${M[m]}: ${best.map((r) => `${r.name.slice(0, 40)} (${r.byMonth[m]})`).join("; ")}`);
       }
       return new NextResponse(lines.join("\n"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
