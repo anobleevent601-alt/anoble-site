@@ -244,17 +244,18 @@ export const previewJobLooks = unstable_cache(() => fetchJobLooks(jobMatches()),
  * Hire pieces for a job's shop the look, from src/data/looks.ts: items on the job's
  * Current RMS order checked against its photos first, then similar pieces picked by eye.
  */
-export async function jobLookProducts(slug: string, limit = 36): Promise<{ product: Product; qty: number; similar?: boolean }[]> {
+export async function jobLookProducts(slug: string, limit = 36): Promise<{ product: Product; qty: number; similar?: boolean; x?: number; y?: number }[]> {
   const lines = LOOKS[slug];
   if (!lines?.length) return [];
   const { products, categories } = await getCatalog();
   const groupName = new Map(categories.map((c) => [c.slug, c.name]));
   const byId = new Map(products.map((p) => [p.id, p]));
-  const out: { product: Product; qty: number; similar?: boolean }[] = [];
-  for (const [id, qty, kind] of lines) {
+  const out: { product: Product; qty: number; similar?: boolean; x?: number; y?: number }[] = [];
+  for (const [id, qty, kind, x, y] of lines) {
     const p = byId.get(id);
     if (!p || isPart(p, groupName.get(p.category) ?? "")) continue;
-    out.push(kind === 2 ? { product: p, qty: 1, similar: true } : { product: p, qty });
+    const at = x != null && y != null ? { x, y } : {};
+    out.push(kind === 2 ? { product: p, qty: 1, similar: true, ...at } : { product: p, qty, ...at });
     if (out.length >= limit) break;
   }
   return out;

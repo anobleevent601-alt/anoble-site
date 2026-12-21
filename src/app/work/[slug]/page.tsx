@@ -43,10 +43,15 @@ export default async function CaseStudyPage({ params }: Props) {
     ["What we built", w.built],
     ["Result", w.result],
   ].filter(([, v]) => v) as [string, string][];
-  const placed = w.look.flatMap((l, j) => (products[j] ? [{ ...l, product: products[j] as Product }] : []));
-  // Everything else hired for this job, from its Current RMS order.
-  const fromOrder = (await jobLookProducts(w.photos)).filter((x) => !placed.some((p) => p.product.id === x.product.id));
-  const pieces = [...placed, ...fromOrder];
+  // Hire items for this job (Current RMS order, checked against the photos), with pins on the cover.
+  const fromOrder = await jobLookProducts(w.photos);
+  // Hand-picked pieces from the case study write-up, unpinned unless the job list pins them.
+  const placed = w.look.flatMap((l, j) =>
+    products[j] && !fromOrder.some((x) => x.product.id === products[j]!.id) ? [{ product: products[j] as Product, qty: l.qty }] : [],
+  );
+  // Pinned pieces first, so the numbers on the photo match the top of the list.
+  const all: { product: Product; qty: number; similar?: boolean; x?: number; y?: number }[] = [...fromOrder, ...placed];
+  const pieces = [...all.filter((p) => p.x != null), ...all.filter((p) => p.x == null)];
 
   return (
     <>
@@ -70,7 +75,7 @@ export default async function CaseStudyPage({ params }: Props) {
       </section>
 
       {pieces.length > 0 && cover ? (
-        <ShopTheLook pieces={pieces} label={w.title} src={cover.src} />
+        <ShopTheLook pieces={pieces} label={w.title} src={cover.src} w={cover.w} h={cover.h} />
       ) : cover ? (
         <section className="wrap" style={{ paddingBottom: 40 }}>
           <Picture src={cover.src} alt={w.title} style={{ aspectRatio: "16 / 9" }} />
