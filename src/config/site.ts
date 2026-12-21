@@ -129,6 +129,6 @@ export const INSTAGRAM_HANDLE = "anobleevent";
  * /public/hero/ and set src, e.g. "/hero/home.jpg" (2400px wide, landscape).
  */
 export const HOME_HERO: { src: string | null; alt: string } = {
-  src: "/photos/hero-hero-shots/145.webp",
-  alt: "An A Noble Event production",
+  src: "/photos/home-hero-carols.webp",
+  alt: "Fireworks over the stage and crowd at Lord Mayor's Christmas Carols on the Brisbane River",
 };
