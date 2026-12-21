@@ -169,6 +169,28 @@ export async function GET(req: Request) {
       groups.set(r.group, g);
     }
 
+    if (url.searchParams.get("format") !== "json") {
+      const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const lines: string[] = [];
+      lines.push(`RMS POPULARITY since ${sinceIso} | opps read ${oppCount} of ${total} | pages ${fromPage}-${page}${stoppedEarly ? " (STOPPED EARLY, run again with from=" + page + ")" : ""}`);
+      lines.push(`STATES ${Object.entries(oppsByState).map(([k, v]) => `${k}=${v}`).join(", ")}`);
+      lines.push(`EVENTS BY MONTH ${oppsByMonth.map((v, i) => `${M[i]} ${v}`).join(", ")}`);
+      lines.push(`ITEM KINDS ${Object.entries(itemKinds).map(([k, v]) => `${k}=${v}`).join(", ")}`);
+      lines.push("GROUPS (opps, products)");
+      for (const [g, v] of [...groups.entries()].sort((a, b) => b[1].opps - a[1].opps).slice(0, 30)) lines.push(`${v.opps} ${v.products} ${g}`);
+      lines.push("TOP PRODUCTS (opps, qty, group, name, price, top months)");
+      for (const r of rows.slice(0, 150)) {
+        const peak = r.byMonth.map((v, i) => [v, i] as const).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([v, i]) => `${M[i]}${v}`).join(" ");
+        lines.push(`${r.opps} ${r.qty} | ${r.group} | ${r.name} | ${r.price ?? "-"} | ${peak}`);
+      }
+      lines.push("TOP BY EVENT MONTH");
+      for (let m = 0; m < 12; m++) {
+        const best = rows.filter((r) => r.byMonth[m] > 0).sort((a, b) => b.byMonth[m] - a.byMonth[m]).slice(0, 10);
+        lines.push(`${M[m]}: ${best.map((r) => `${r.name} (${r.byMonth[m]})`).join("; ")}`);
+      }
+      return new NextResponse(lines.join("\n"), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+
     return NextResponse.json({
       since: sinceIso,
       pages: { from: fromPage, lastRead: page, totalOpportunities: total, stoppedEarly },
