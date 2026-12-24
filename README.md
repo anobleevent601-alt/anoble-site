@@ -40,7 +40,7 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 | Name | What |
 | --- | --- |
 | `QUOTE_INBOX` | Overrides the team inbox for quotes and enquiries (default info@anobleevent.com.au) |
-| `RESEND_API_KEY` | Email sending. Without it, emails are only logged |
+| `RESEND_API_KEY` | Email sending. Without it nothing is delivered and the forms say so (only `npm run dev` logs emails and carries on) |
 | `EMAIL_FROM` | e.g. `A Noble Event <quotes@anobleevent.com.au>` (domain must be verified in Resend) |
 | `CURRENT_RMS_SUBDOMAIN` | `anobleevent` |
 | `CURRENT_RMS_API_KEY` | API key from an admin user |
@@ -56,7 +56,7 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 
 - Real photos (all images are labelled placeholders) and case study copy.
 - Check the Current RMS mapping against real data (first dry run); tag online stock `web` in Current RMS; confirm group -> department mapping (`CATALOG_RULES.departmentByGroup`).
-- File uploads on the quote form are listed by name only; storing them needs blob storage (e.g. Vercel Blob).
+- Files on the quote form go to the team as email attachments (up to 5, 4 MB in total; big photos are shrunk in the browser). The site keeps no copy.
 - Hire terms, opening hours, home hero photo, team headshots, bios for Amy and Darryn.
 - Logos for AWS, Dark Horse and Coca-Cola; transparent versions of logos with solid backgrounds.
 - Phase 2: accounts, saved quotes, trade pricing.

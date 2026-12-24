@@ -36,7 +36,7 @@ export function QuoteDrawer() {
         </div>
         {added.map((l) => (
           <div key={l.product.id} className="row" style={{ gap: 12, borderBottom: "1px solid var(--line)", paddingBottom: 12, flexWrap: "nowrap" }}>
-            <Picture variant="tile" alt="" label="Photo" style={{ width: 64, height: 64, flex: "none", borderRadius: 12 }} />
+            <Picture variant="tile" src={l.product.image} alt="" label="No photo yet" style={{ width: 64, height: 64, padding: 4, fontSize: 10, flex: "none", borderRadius: 12 }} />
             <div>
               <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>{l.product.name}</p>
               <p className="small muted" style={{ margin: "2px 0 0" }}>

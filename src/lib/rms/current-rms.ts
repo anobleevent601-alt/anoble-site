@@ -117,7 +117,10 @@ export function mapProducts(raw: RmsProduct[], now = new Date(), opts = { requir
     const tags = (p.tag_list ?? []).map((t) => t.trim()).filter(Boolean);
     if (opts.requireWebTag && !tags.some((t) => lc(t) === "web")) continue;
 
-    const groupName = clean(p.product_group?.name ?? "") || "Other";
+    const groupName = Object.entries(CATALOG_RULES.groupNameFixes).reduce(
+      (name, [wrong, right]) => name.replaceAll(wrong, right),
+      clean(p.product_group?.name ?? "") || "Other",
+    );
     const category = slugify(groupName) || "other";
     if (!groups.has(category)) {
       groups.set(category, { slug: category, name: groupName, department: departmentFor(groupName), blurb: "" });
