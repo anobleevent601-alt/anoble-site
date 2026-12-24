@@ -758,14 +758,23 @@ legend {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.6) 100%);
+  /* darkest behind the copy (bottom left), clear over the fireworks */
+  background:
+    radial-gradient(ellipse 75% 85% at 0% 100%, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%);
   pointer-events: none;
+}
+@media (max-width: 860px) {
+  /* the copy spans the full width here, so the shade does too */
+  .hero::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.5) 66%, rgba(0, 0, 0, 0.72) 100%);
+  }
 }
 .hero__body {
   position: relative;
   z-index: 1;
   width: 100%;
-  padding-block: clamp(28px, 4vw, 56px);
+  padding-block: clamp(32px, 4.5vw, 72px);
 }
 .btn--glass {
   background: rgba(255, 255, 255, 0.14);
@@ -1406,9 +1415,9 @@ legend {
   padding: 3px 8px;
   border-radius: 999px;
 }
-/* hero spans like the rounded panels; its text lines up with the page content */
+/* hero spans like the rounded panels; its text sits further in from the edge (Nia, 24 Dec 2026) */
 .hero__body.wrap {
-  padding-inline: max(20px, calc(var(--gutter) - clamp(8px, 1.5vw, 20px)));
+  padding-inline: clamp(28px, 4.5vw, 72px);
   margin: 0;
   max-width: none;
 }
