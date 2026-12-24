@@ -139,7 +139,7 @@ export async function LandingView({ landing: l }: { landing: Landing }) {
               ))}
             </nav>
           )}
-          <div className="grid" style={{ ["--min" as string]: "200px" }}>
+          <div className="grid grid--items grid--four" style={{ ["--min" as string]: "200px" }}>
             {stock.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>

@@ -58,20 +58,20 @@ export default function AboutPage() {
               ))}
             </div>
           </div>
-          <div className="grid grid--fit" style={{ ["--min" as string]: "250px" }}>
+          <div className="grid grid--fit grid--team" style={{ ["--min" as string]: "250px" }}>
             {TEAM.map((m) => (
               <article key={m.name} className="person">
-                <Picture src={headshot(m.name)} alt={m.name} label={`${m.name} headshot`} style={{ aspectRatio: "4 / 5" }} />
+                <Picture src={headshot(m.name)} alt={m.name} label={m.name.split(" ").map((x) => x[0]).join("")} style={{ aspectRatio: "4 / 5", fontSize: 56 }} />
                 <div className="stack" style={{ ["--gap" as string]: "4px", padding: "14px 4px 0" }}>
                   <h3 className="h h--m" style={{ margin: 0 }}>{m.name}</h3>
                   <p className="eyebrow eyebrow--red" style={{ letterSpacing: ".04em" }}>{m.role}</p>
                 </div>
-                <details className="person__bio">
+                {!m.bio[0]?.startsWith("[") && <details className="person__bio">
                   <summary>Read bio</summary>
                   {m.bio.map((b, i) => (
                     <p key={i} className="small">{b}</p>
                   ))}
-                </details>
+                </details>}
               </article>
             ))}
           </div>
@@ -87,7 +87,7 @@ export default function AboutPage() {
             Sets, props and stands are designed, built and painted by our own team in Brisbane.
           </p>
         </div>
-        <div className="gallery">
+        <div className="gallery gallery--four">
           {WORKSHOP.map((n) => (
             <a key={n} href={hero(n)} className="gallery__item">
               <img src={hero(n, true)} alt="Our team building in the workshop" loading="lazy" />

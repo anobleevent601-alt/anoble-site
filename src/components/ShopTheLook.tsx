@@ -48,6 +48,7 @@ export function ShopTheLook({ pieces, label, src, w = 16, h = 10 }: { pieces: Pi
               style={{
                 left: at(cur.x),
                 top: at(cur.y),
+                maxWidth: `min(260px, calc(${cur.x > 60 ? cur.x : 100 - cur.x}% - 34px))`, // stays inside the photo
                 transform: `translate(${cur.x > 60 ? "calc(-100% - 26px)" : "26px"}, -50%)`,
               }}
             >

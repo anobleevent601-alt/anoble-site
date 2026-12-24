@@ -95,7 +95,7 @@ export default function ActivationsPage() {
           <div className="grid grid--fit" style={{ ["--min" as string]: "250px" }}>
             {TYPES.map((x, i) => (
               <div key={x.t} className="act-type">
-                <span className="eyebrow eyebrow--red">{String(i + 1).padStart(2, "0")}</span>
+                <span className="eyebrow" style={{ color: "#ff8a9b" }}>{String(i + 1).padStart(2, "0")}</span>
                 <p className="h h--m" style={{ margin: 0 }}>{x.t}</p>
                 <p className="small" style={{ margin: 0 }}>{x.d}</p>
               </div>

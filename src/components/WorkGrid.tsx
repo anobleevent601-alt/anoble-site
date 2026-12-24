@@ -31,15 +31,16 @@ export function WorkGrid({ work, dark = true, filters = true }: { work: CaseStud
             <div style={{ overflow: "hidden", borderRadius: 20 }}>
               <Picture variant={dark ? "dark" : undefined} src={coverOf(w.photos)} alt={w.title} label={`${w.meta} photo`} style={{ height: 400 }} />
             </div>
-            <div className="row between" style={{ alignItems: "baseline" }}>
-              <p className="h h--s" style={{ margin: 0 }}>
-                {w.title.replace(/:.*$/, "")}
-              </p>
+            <p className="h h--s" style={{ margin: 0 }}>
+              {w.title.replace(/:.*$/, "")}
+            </p>
+            {/* Always on its own line, so every tile lines up however long the title is. */}
+            <div className="row between" style={{ alignItems: "baseline", marginTop: "auto" }}>
+              <span className="small" style={{ color: dark ? "var(--cherry-muted)" : "var(--muted)" }}>{w.meta}</span>
               <span className="eyebrow" style={{ fontSize: 12, color: dark ? "#ff8a9b" : "var(--red-text)" }}>
                 Shop the look ↗
               </span>
             </div>
-            <p className="small" style={{ margin: 0, color: dark ? "var(--cherry-muted)" : "var(--muted)" }}>{w.meta}</p>
           </Link>
         ))}
       </div>

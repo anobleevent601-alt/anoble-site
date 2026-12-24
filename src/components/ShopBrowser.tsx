@@ -270,7 +270,7 @@ export function ShopBrowser({
             </label>
           </div>
           {shown.length ? (
-            <div className="grid" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
+            <div className="grid grid--items" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
               {shown.slice(0, limit).map((p) => (
                 <ProductCard key={p.id} product={p} badge={oftenSet.has(p.id) ? "Often hired" : undefined} />
               ))}

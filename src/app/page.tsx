@@ -85,7 +85,7 @@ export default async function Home() {
             <Link key={s.slug} href={s.slug === "exhibition" ? "/activations" : `/services#${s.slug}`} className="svc">
               <span className="eyebrow eyebrow--red">0{i + 1}</span>
               <span className="h h--m">{s.t}</span>
-              <span className="small">{s.short}</span>
+              <span style={{ fontSize: 15 }}>{s.short}</span>
               <span className="svc__go" aria-hidden="true">→</span>
             </Link>
           ))}
@@ -118,7 +118,7 @@ export default async function Home() {
             <Link key={c.n} href={c.href} className="wk stack" style={{ ["--gap" as string]: "8px" }}>
               <div style={{ overflow: "hidden", position: "relative", borderRadius: 20 }}>
                 <Picture src={c.src} alt={c.t} label={c.img} style={{ height: 420 }} />
-                <span className="h" style={{ position: "absolute", left: 16, bottom: 10, fontSize: 96, color: "#fff", mixBlendMode: "difference" }} aria-hidden="true">
+                <span className="h" style={{ position: "absolute", inset: "auto 0 0", padding: "72px 18px 14px", fontSize: 88, color: "#fff", background: "linear-gradient(transparent, rgba(0,0,0,.6))" }} aria-hidden="true">
                   {c.n}
                 </span>
               </div>
@@ -148,7 +148,7 @@ export default async function Home() {
               <p className="eyebrow">Featured right now</p>
               <Link href="/hire" className="small" style={{ textDecoration: "underline" }}>See the whole shop</Link>
             </div>
-            <div className="grid" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
+            <div className="grid grid--items grid--four" style={{ ["--min" as string]: "210px", gap: "32px 20px" }}>
               {top.map((p) => (
                 <ProductCard key={p.id} product={p} badge={oftenSet.has(p.id) ? "Often hired" : undefined} />
               ))}
@@ -162,7 +162,7 @@ export default async function Home() {
         {WHAT_WE_DO.map((s) => (
           <Link key={s.t} href={s.href} className="srow">
             <span className="h h--l">{s.t}</span>
-            <span style={{ fontSize: 14, maxWidth: 360 }}>{s.d}</span>
+            <span className="srow__d">{s.d}</span>
           </Link>
         ))}
       </section>

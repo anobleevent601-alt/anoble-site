@@ -66,7 +66,7 @@ export function ContactForm({ about }: { about?: string }) {
       <label className="field">Event date<input name="date" type="date" /></label>
       <label className="field">Venue<input name="venue" /></label>
       <label className="field">
-        Budget <span className="hint">(rough is fine)</span>
+        <span>Budget <span className="hint">(rough is fine)</span></span>
         <select name="budget">
           <option value="">Not sure yet</option>
           <option>Under $5k</option>

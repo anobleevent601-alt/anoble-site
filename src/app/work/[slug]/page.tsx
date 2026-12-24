@@ -77,6 +77,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
   const name = plain(w.title);
   const seo = JOB_TYPE_SEO[w.type];
+  // Notes still in [square brackets] are waiting on the client, so they stay off the page.
   const realStory = story.filter(([, v]) => !/^\[/.test(v));
   const ld = [
     {
@@ -136,10 +137,10 @@ export default async function CaseStudyPage({ params }: Props) {
         </section>
       )}
 
-      {story.length > 0 && (
+      {realStory.length > 0 && (
       <section className="round panel-warm">
         <div className="wrap grid" style={{ ["--min" as string]: "260px", gap: 32, padding: "56px var(--gutter)" }}>
-          {story.map(([k, v]) => (
+          {realStory.map(([k, v]) => (
             <div key={k} className="stack" style={{ ["--gap" as string]: "8px" }}>
               <p className="eyebrow eyebrow--red">{k}</p>
               <p style={{ margin: 0, fontSize: 17 }}>{v}</p>

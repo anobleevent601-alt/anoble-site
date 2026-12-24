@@ -351,10 +351,10 @@ export function QuoteFlow() {
             <summary>Add more details <span className="hint">(optional: company, guests, delivery dates and times)</span></summary>
             <div className="fields" style={{ paddingTop: 16 }}>
               <label className="field">Company<input name="company" autoComplete="organization" /></label>
-              <label className="field">Guests <span className="hint">(approx.)</span><input name="guests" inputMode="numeric" maxLength={20} /></label>
+              <label className="field"><span>Guests <span className="hint">(approx.)</span></span><input name="guests" inputMode="numeric" maxLength={20} /></label>
               {/* Only prefilled when they differ, so a new event date isn't held back by an old one. */}
-              <label className="field">Bump-in or delivery date <span className="hint">(if different)</span><input name="bumpIn" type="date" defaultValue={q.dates && q.dates.start !== q.dates.event ? q.dates.start : undefined} /></label>
-              <label className="field">Bump-out or collection date <span className="hint">(if different)</span><input name="bumpOut" type="date" defaultValue={q.dates && q.dates.end !== q.dates.event ? q.dates.end : undefined} /></label>
+              <label className="field"><span>Bump-in or delivery date <span className="hint">(if different)</span></span><input name="bumpIn" type="date" defaultValue={q.dates && q.dates.start !== q.dates.event ? q.dates.start : undefined} /></label>
+              <label className="field"><span>Bump-out or collection date <span className="hint">(if different)</span></span><input name="bumpOut" type="date" defaultValue={q.dates && q.dates.end !== q.dates.event ? q.dates.end : undefined} /></label>
               {kind !== "pickup" ? (
                 <>
                   <label className="field">Delivery time<input name="deliveryTime" placeholder="e.g. Fri, 2 pm" /></label>
