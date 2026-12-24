@@ -188,7 +188,7 @@ export default async function ItemPage({ params }: Props) {
               </>
             )}
           </h2>
-          <div className="grid" style={{ ["--min" as string]: "200px" }}>
+          <div className="grid grid--items grid--four" style={{ ["--min" as string]: "200px" }}>
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

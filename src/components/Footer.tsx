@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="round panel-ink" style={{ marginTop: 16 }}>
       <div className="wrap" style={{ paddingTop: 48 }}>
-        <div className="grid" style={{ ["--min" as string]: "200px", gap: 32, fontSize: 14, color: "#bbb" }}>
+        <div className="grid ftr__cols" style={{ ["--min" as string]: "200px", gap: 32, fontSize: 14, color: "#bbb" }}>
           <div className="stack" style={{ ["--gap" as string]: "8px" }}>
             <img src="/brand/anoble-logo-reversed.svg" alt="A Noble Event" style={{ height: 40, width: "auto", alignSelf: "flex-start" }} />
             <span style={{ marginTop: 8 }}>{SITE.tagline}.</span>
@@ -47,7 +47,7 @@ export function Footer() {
             <a href={SITE.social.facebook} rel="noopener">Facebook</a>
           </div>
         </div>
-        <p className="small" style={{ color: "#888", marginTop: 32 }}>
+        <p className="small" style={{ color: "#a3a3a3", marginTop: 32 }}>
           © {new Date().getFullYear()} {SITE.name}. Sister company of {SITE.sisterCompany.name}.
         </p>
       </div>

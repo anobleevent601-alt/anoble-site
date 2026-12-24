@@ -85,7 +85,7 @@ export default async function HireGroupPage({ params }: Props) {
         </div>
       </section>
       <section className="wrap" style={{ padding: "28px var(--gutter) 72px" }}>
-        <div className="grid" style={{ ["--min" as string]: "200px" }}>
+        <div className="grid grid--items" style={{ ["--min" as string]: "200px" }}>
           {items.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
       </section>

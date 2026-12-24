@@ -90,7 +90,7 @@ export function ActivationForm() {
         </select>
       </label>
       <label className="field">
-        Budget <span className="hint">(rough is fine)</span>
+        <span>Budget <span className="hint">(rough is fine)</span></span>
         <select name="budget" defaultValue="">
           <option value="">Not sure yet</option>
           <option>Under $10k</option>

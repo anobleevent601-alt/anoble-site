@@ -72,6 +72,4 @@ export const PARTNERS: Partner[] = [
   // Added by Jodie (Dec 2026).
   { name: "AWS", file: "aws.webp" },
   { name: "Coca-Cola", file: "coca-cola.webp" },
-  // TODO(client): which Dark Horse? Logo to come: drop the file in /public/partners/ and set file.
-  { name: "Dark Horse", file: null, home: false },
 ];

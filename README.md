@@ -58,5 +58,5 @@ Client decisions (17 Dec 2026): no stock availability is shown anywhere, every i
 - Check the Current RMS mapping against real data (first dry run); tag online stock `web` in Current RMS; confirm group -> department mapping (`CATALOG_RULES.departmentByGroup`).
 - Files on the quote form go to the team as email attachments (up to 5, 4 MB in total; big photos are shrunk in the browser). The site keeps no copy.
 - Hire terms, opening hours, home hero photo, team headshots, bios for Amy and Darryn.
-- Logos for AWS, Dark Horse and Coca-Cola; transparent versions of logos with solid backgrounds.
+- Transparent versions of logos with solid backgrounds.
 - Phase 2: accounts, saved quotes, trade pricing.
