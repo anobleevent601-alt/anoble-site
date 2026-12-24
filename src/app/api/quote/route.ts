@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { SHOP } from "@/config/site";
+import { SHOP, SITE } from "@/config/site";
 import { formatDates, money, zoneForPostcode } from "@/lib/format";
 import { getProductsById } from "@/lib/catalog";
 import { newReference, sendEmail, teamInbox } from "@/lib/notify";
 import { NOT_HUMAN, verifyHuman } from "@/lib/turnstile";
+import { TOO_BIG, UPLOADS, WRONG_TYPE, allowedFile } from "@/lib/uploads";
 import { deleteDraft, draftsEnabled, validId } from "@/lib/drafts";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -31,16 +32,19 @@ const Body = z.object({
     z.object({ kind: z.literal("pickup") }),
   ]),
   lines: z.array(z.object({ productId: z.string().max(40), qty: z.number().int().min(1).max(SHOP.maxQtyPerLine) })).min(1).max(150),
-  attachments: z.array(z.object({ name: z.string().max(200), size: z.number() })).max(5).optional(),
   website: z.string().optional().nullable(), // honeypot
   human: z.string().max(4000).optional(), // Turnstile token
   draftId: z.string().max(40).optional(),
 });
 
 export async function POST(req: Request) {
+  // The form sends its details as JSON in "data", with any files beside it.
   let json: unknown;
+  let files: File[];
   try {
-    json = await req.json();
+    const form = await req.formData();
+    json = JSON.parse(String(form.get("data")));
+    files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
@@ -51,6 +55,9 @@ export async function POST(req: Request) {
   const { website, human, draftId, ...data } = parsed.data;
   if (website) return NextResponse.json({ reference: "WEB-0000" }); // bot: pretend success
   if (!(await verifyHuman(human, req.headers.get("x-forwarded-for")?.split(",")[0]))) return NextResponse.json({ error: NOT_HUMAN }, { status: 400 });
+
+  if (files.length > UPLOADS.maxFiles || files.some((f) => !allowedFile(f.name))) return NextResponse.json({ error: WRONG_TYPE }, { status: 422 });
+  if (files.reduce((a, f) => a + f.size, 0) > UPLOADS.maxTotalBytes) return NextResponse.json({ error: TOO_BIG }, { status: 413 });
 
   // Never trust prices or zones from the browser: re-read them from the saved catalogue.
   const products = await getProductsById(data.lines.map((l) => l.productId));
@@ -73,39 +80,43 @@ export async function POST(req: Request) {
   const when = formatDates(data.dates, "long");
   const delivery =
     data.delivery.kind === "van"
-      ? `Van delivery, postcode ${data.delivery.postcode}${data.delivery.zoneId ? ` (${data.delivery.zoneId})` : " (outside zones)"}`
+      ? `Van delivery, ${data.delivery.postcode ? `postcode ${data.delivery.postcode}` : "no postcode given"}${data.delivery.zoneId ? ` (${data.delivery.zoneId})` : data.delivery.postcode ? " (outside zones)" : ""}`
       : data.delivery.kind === "install"
         ? "Delivery with set-up (team to quote)"
         : "Customer pickup";
 
-  const [team, customer] = await Promise.all([
-    sendEmail({
-      to: teamInbox(),
-      replyTo: data.contact.email,
-      subject: `Website quote request ${result.reference}: ${data.contact.name}, ${when}`,
-      text: [
-        `${data.contact.name}${data.contact.company ? `, ${data.contact.company}` : ""}`,
-        `${data.contact.email} · ${data.contact.phone}`,
-        `Dates: ${when} (event ${data.dates.event})`,
-        `Event: ${data.event.type}, ${data.event.guests ?? "?"} guests, ${data.event.venue}`,
-        `Delivery: ${delivery}. ${data.event.deliveryTime ?? ""} / ${data.event.collectionTime ?? ""}`,
-        "",
-        itemText,
-        "",
-        data.event.notes ?? "",
-        data.attachments?.length ? `Attachments mentioned: ${data.attachments.map((a) => a.name).join(", ")}` : "",
-      ].join("\n"),
-    }),
-    sendEmail({
-      to: data.contact.email,
-      subject: `We've got your quote request (${result.reference})`,
-      text: `Hi ${data.contact.name.split(" ")[0]},\n\nThanks for your quote request for ${when}. Our team will review your list, add delivery and the damage waiver, and email your quote within ${SHOP.quoteTurnaround}.\n\n${itemText}\n\nThis is a request, not a booking.\n\nA Noble Event`,
-    }),
-  ]);
+  const attachments = await Promise.all(
+    files.map(async (f) => ({ filename: f.name.slice(0, 200), content: Buffer.from(await f.arrayBuffer()).toString("base64") })),
+  );
 
+  // Team first: the customer only hears "we've got it" once we have.
+  const team = await sendEmail({
+    to: teamInbox(),
+    attachments,
+    replyTo: data.contact.email,
+    subject: `Website quote request ${result.reference}: ${data.contact.name}, ${when}`,
+    text: [
+      `${data.contact.name}${data.contact.company ? `, ${data.contact.company}` : ""}`,
+      `${data.contact.email} · ${data.contact.phone}`,
+      `Dates: ${when} (event ${data.dates.event})`,
+      `Event: ${data.event.type}, ${data.event.guests ?? "?"} guests, ${data.event.venue}`,
+      `Delivery: ${delivery}. ${data.event.deliveryTime ?? ""} / ${data.event.collectionTime ?? ""}`,
+      "",
+      itemText,
+      "",
+      data.event.notes ?? "",
+      files.length ? `Attached: ${files.map((f) => f.name).join(", ")}` : "",
+    ].join("\n"),
+  });
   if (!team.ok) {
-    return NextResponse.json({ error: "We couldn't send your request just now. Please try again, or call us." }, { status: 502 });
+    return NextResponse.json({ error: `Your request hasn't been sent. Please try again, or call us on ${SITE.phone}. Your list is still saved here.` }, { status: 502 });
   }
+
+  const customer = await sendEmail({
+    to: data.contact.email,
+    subject: `We've got your quote request (${result.reference})`,
+    text: `Hi ${data.contact.name.split(" ")[0]},\n\nThanks for your quote request for ${when}. Our team will review your list, add delivery and the damage waiver, and email your quote within ${SHOP.quoteTurnaround}.\n\n${itemText}\n\nThis is a request, not a booking.\n\nA Noble Event`,
+  });
   if (validId(draftId) && draftsEnabled()) await deleteDraft(draftId); // sent, so no reminder
   return NextResponse.json({ reference: result.reference, emailed: customer.ok && !customer.logged });
 }

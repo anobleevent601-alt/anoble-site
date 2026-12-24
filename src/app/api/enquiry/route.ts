@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { SITE } from "@/config/site";
 import { getProductsById } from "@/lib/catalog";
 import { newReference, sendEmail, teamInbox } from "@/lib/notify";
 import { NOT_HUMAN, verifyHuman } from "@/lib/turnstile";
@@ -54,6 +55,6 @@ export async function POST(req: Request) {
     ].join("\n"),
   });
 
-  if (!sent.ok) return NextResponse.json({ error: "We couldn't send that just now. Please try again, or call us." }, { status: 502 });
+  if (!sent.ok) return NextResponse.json({ error: `That hasn't been sent. Please try again, or call us on ${SITE.phone}.` }, { status: 502 });
   return NextResponse.json({ reference: result.reference });
 }

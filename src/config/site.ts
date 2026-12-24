@@ -103,6 +103,8 @@ export const CATALOG_RULES = {
    */
   excludedGroups: ["Set Build", "Complex Set", "Set Components", "Consumables", "FabFrame Part"],
   excludedTags: ["no-web", "set-build"],
+  /** Spelling fixes for group names, shown on the site only (Current RMS is never changed). */
+  groupNameFixes: { Saftey: "Safety" } as Record<string, string>,
   /**
    * false: every active product goes online except the hidden groups and tags above
    * (Nia, 20 Dec 2026: tagging "web" one by one is too slow). true: only products tagged "web".

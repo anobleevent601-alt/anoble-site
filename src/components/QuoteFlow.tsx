@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DELIVERY_ZONES, PICKUP, SHOP } from "@/config/site";
+import { DELIVERY_ZONES, PICKUP, SHOP, SITE } from "@/config/site";
+import { TOO_BIG, UPLOADS, WRONG_TYPE, allowedFile, shrinkImage } from "@/lib/uploads";
 import { formatDates, money, priceLabel, zoneForPostcode } from "@/lib/format";
 import { CheckIcon } from "./icons";
 import { Picture } from "./Picture";
@@ -25,6 +26,8 @@ export function QuoteFlow() {
   const [sent, setSent] = useState<{ ref: string; name: string; dates: string; emailed: boolean } | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const [more, setMore] = useState(false);
 
   const zone = kind === "van" ? zoneForPostcode(postcode) : null;
 
@@ -50,6 +53,14 @@ export function QuoteFlow() {
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.ready]);
+
+  async function addFiles(picked: File[]) {
+    const ok = picked.filter((x) => allowedFile(x.name));
+    const next = [...files, ...(await Promise.all(ok.map(shrinkImage)))].slice(0, UPLOADS.maxFiles);
+    if (next.reduce((a, x) => a + x.size, 0) > UPLOADS.maxTotalBytes) return setFileError(TOO_BIG);
+    setFiles(next);
+    setFileError(ok.length < picked.length ? WRONG_TYPE : "");
+  }
 
   async function saveDraft() {
     const f = formRef.current;
@@ -95,6 +106,7 @@ export function QuoteFlow() {
     const event = String(f.get("eventDate") || "");
     const dates = { start: String(f.get("bumpIn") || event), event, end: String(f.get("bumpOut") || event) };
     if (!event || dates.start > event || dates.end < event) {
+      setMore(true); // the other two dates are in there
       setError("Check your dates: bump-in must be on or before the event, and bump-out on or after it.");
       return;
     }
@@ -114,15 +126,17 @@ export function QuoteFlow() {
       },
       delivery: kind === "van" ? { kind, postcode, zoneId: zone?.id ?? null } : { kind },
       lines: q.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
-      attachments: files.map((x) => ({ name: x.name, size: x.size })),
       website: f.get("website"), // honeypot
       human: humanToken(f),
       draftId: draftId.current ?? undefined,
     };
     try {
-      const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Something went wrong. Please try again or call us.");
+      const payload = new FormData();
+      payload.set("data", JSON.stringify(body));
+      files.forEach((x) => payload.append("files", x));
+      const r = await fetch("/api/quote", { method: "POST", body: payload });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? `Your request hasn't been sent. Please try again, or call us on ${SITE.phone}.`);
       setSent({ ref: j.reference, name: String(f.get("name")).split(" ")[0], dates: formatDates(dates, "long"), emailed: !!j.emailed });
       q.clear();
       localStorage.removeItem(DRAFT_KEY);
@@ -167,7 +181,7 @@ export function QuoteFlow() {
                 {q.lines.map((l) => {
                   return (
                     <div key={l.product.id} className="qline">
-                      <Picture variant="tile" alt="" label="Photo" style={{ width: "100%", aspectRatio: "1", borderRadius: 14 }} />
+                      <Picture variant="tile" src={l.product.image} alt="" label="No photo yet" style={{ width: "100%", aspectRatio: "1", borderRadius: 14 }} />
                       <div>
                         <Link href={`/hire/item/${l.product.slug}`} style={{ fontWeight: 600 }}>{l.product.name}</Link>
                         <p className="small muted" style={{ margin: "2px 0 0" }}>
@@ -294,13 +308,13 @@ export function QuoteFlow() {
           <h1 className="title">
             Event details
           </h1>
+          <p className="lead" style={{ margin: 0 }}>Seven quick details. Anything you&apos;re not sure of, we&apos;ll sort out with you.</p>
           <fieldset>
             <legend>Contact</legend>
             <div className="fields">
-              <label className="field">Full name<input name="name" required autoComplete="name" onBlur={saveDraft} /></label>
-              <label className="field">Company <span className="hint">(optional)</span><input name="company" autoComplete="organization" /></label>
+              <label className="field">Full name<input name="name" required minLength={2} autoComplete="name" onBlur={saveDraft} /></label>
               <label className="field">Email<input name="email" type="email" required autoComplete="email" onBlur={saveDraft} /></label>
-              <label className="field">Phone<input name="phone" type="tel" required autoComplete="tel" /></label>
+              <label className="field">Phone<input name="phone" type="tel" required minLength={6} autoComplete="tel" /></label>
             </div>
             <label className="check small" style={{ margin: 0 }}>
               <input type="checkbox" checked={remind} onChange={(e) => toggleRemind(e.target.checked)} />
@@ -311,8 +325,6 @@ export function QuoteFlow() {
             <legend>Event</legend>
             <div className="fields">
               <label className="field">Event date<input name="eventDate" type="date" required min={new Date().toISOString().slice(0, 10)} defaultValue={q.dates?.event} /></label>
-              <label className="field">Bump-in or delivery date <span className="hint">(if different)</span><input name="bumpIn" type="date" defaultValue={q.dates?.start} /></label>
-              <label className="field">Bump-out or collection date <span className="hint">(if different)</span><input name="bumpOut" type="date" defaultValue={q.dates?.end} /></label>
               <label className="field">
                 Event type
                 <select name="type">
@@ -325,11 +337,24 @@ export function QuoteFlow() {
                   <option>Other</option>
                 </select>
               </label>
-              <label className="field">Guests <span className="hint">(approx.)</span><input name="guests" inputMode="numeric" /></label>
               <label className="field" style={{ gridColumn: "1 / -1" }}>
                 Venue name and address
-                <input name="venue" required autoComplete="street-address" />
+                <input name="venue" required minLength={3} autoComplete="street-address" />
               </label>
+            </div>
+          </fieldset>
+          <label className="field">
+            <span>Anything else? Access, stairs, theme, colours <span className="hint">(optional)</span></span>
+            <textarea name="notes" />
+          </label>
+          <details className="more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+            <summary>Add more details <span className="hint">(optional: company, guests, delivery dates and times)</span></summary>
+            <div className="fields" style={{ paddingTop: 16 }}>
+              <label className="field">Company<input name="company" autoComplete="organization" /></label>
+              <label className="field">Guests <span className="hint">(approx.)</span><input name="guests" inputMode="numeric" maxLength={20} /></label>
+              {/* Only prefilled when they differ, so a new event date isn't held back by an old one. */}
+              <label className="field">Bump-in or delivery date <span className="hint">(if different)</span><input name="bumpIn" type="date" defaultValue={q.dates && q.dates.start !== q.dates.event ? q.dates.start : undefined} /></label>
+              <label className="field">Bump-out or collection date <span className="hint">(if different)</span><input name="bumpOut" type="date" defaultValue={q.dates && q.dates.end !== q.dates.event ? q.dates.end : undefined} /></label>
               {kind !== "pickup" ? (
                 <>
                   <label className="field">Delivery time<input name="deliveryTime" placeholder="e.g. Fri, 2 pm" /></label>
@@ -342,22 +367,19 @@ export function QuoteFlow() {
                 </>
               )}
             </div>
-          </fieldset>
-          <label className="field">
-            Anything else? Access, stairs, theme, colours
-            <textarea name="notes" />
-          </label>
+          </details>
           <div>
             <label
               className={`dropzone ${over ? "is-over" : ""}`}
               style={{ display: "block" }}
               onDragOver={(e) => { e.preventDefault(); setOver(true); }}
               onDragLeave={() => setOver(false)}
-              onDrop={(e) => { e.preventDefault(); setOver(false); setFiles([...files, ...Array.from(e.dataTransfer.files)].slice(0, 5)); }}
+              onDrop={(e) => { e.preventDefault(); setOver(false); void addFiles(Array.from(e.dataTransfer.files)); }}
             >
-              Drop a mood board, floor plan or brief (PDF, JPG, PNG), or click to choose
-              <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 5))} />
+              Add a mood board, floor plan or brief (optional). PDF or photos, up to 5 files
+              <input type="file" multiple accept={UPLOADS.accept} className="sr-only" onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             </label>
+            {fileError && <p className="small" role="alert" style={{ margin: "8px 0 0", color: "var(--red-text)" }}>{fileError}</p>}
             {files.length > 0 && (
               <ul className="small" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
                 {files.map((x, i) => (

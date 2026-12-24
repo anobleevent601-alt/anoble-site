@@ -41,7 +41,7 @@ export default async function HirePage({ searchParams }: { searchParams: Promise
           <p className="lead" style={{ flex: "1 1 420px" }}>
             Staging, pipe and drape, styling pieces, furniture, bars and exhibition stock, all ready to browse and add to a quote.
           </p>
-          <p className="muted" style={{ flex: "1 1 420px", margin: 0, maxWidth: 560 }}>
+          <p className="muted shop__aside" style={{ flex: "1 1 420px", margin: 0, maxWidth: 560 }}>
             Looking for something beyond the collection? We source specialist pieces through our supplier network across Australia, and
             when the perfect piece doesn&apos;t exist, our workshop designs and builds it for your event.
           </p>

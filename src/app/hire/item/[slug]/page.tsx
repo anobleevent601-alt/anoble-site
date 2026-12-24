@@ -52,7 +52,6 @@ export default async function ItemPage({ params }: Props) {
   const hiredWith = (product.hiredWith ?? []).map((id) => byId.get(id)).filter((p): p is Product => !!p && !isPart(p, groupName(p))).slice(0, 4);
   const related = hiredWith.length >= 2 ? hiredWith : [...hiredWith, ...sameGroup.filter((p) => p.id !== product.id && !hiredWith.includes(p) && !isPart(p, groupName(p)))].slice(0, 4);
   const seenAt = WORK.filter((w) => w.look.some((l) => l.productSlug === product.slug || (l.name && norm(product.name).startsWith(norm(l.name).trimEnd()))));
-  const gallery = ["Main photo (from Current RMS)", "Side angle", "Detail", "At an event"];
 
   const url = `${SITE.url}/hire/item/${product.slug}`;
   const ld = [
@@ -108,11 +107,11 @@ export default async function ItemPage({ params }: Props) {
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 480px", maxWidth: 640, minWidth: 0 }} className="stack">
-            <Picture variant="tile" src={product.images[0]} alt={product.name} label={gallery[0]} style={{ aspectRatio: "1", fontSize: 14 }} />
-            {product.images.length > 1 || !product.images.length ? (
+            <Picture variant="tile" src={product.images[0]} alt={product.name} label="Photo coming soon" style={{ aspectRatio: "1", fontSize: 14 }} />
+            {product.images.length > 1 ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12 }}>
-              {gallery.map((g, i) => (
-                <Picture key={g} variant="tile" alt={product.images[i] ? `${product.name}, photo ${i + 1}` : ""} label={g} src={product.images[i]} style={{ aspectRatio: "1", fontSize: 11, outline: i === 0 ? "2px solid var(--red)" : "none", outlineOffset: -2 }} />
+              {product.images.slice(0, 4).map((src, i) => (
+                <Picture key={src} variant="tile" alt={`${product.name}, photo ${i + 1}`} src={src} style={{ aspectRatio: "1", outline: i === 0 ? "2px solid var(--red)" : "none", outlineOffset: -2 }} />
               ))}
             </div>
             ) : null}
@@ -136,17 +135,15 @@ export default async function ItemPage({ params }: Props) {
                 </>
               )}
             </p>
-            <p style={{ margin: 0, fontSize: 15, color: "#333" }}>
-              {product.description ?? "[Short description, written for the web. Most Current RMS descriptions are empty, so the team writes these for launch items.]"}
-            </p>
+            {product.description && <p style={{ margin: 0, fontSize: 15, color: "#333" }}>{product.description}</p>}
             <ItemBuy product={product} />
             <dl style={{ margin: 0 }}>
               {[
-                ["Size", product.size ?? "Ask us"],
-                ["Group", cat?.name ?? ""],
+                ["Size", product.size],
+                ["Group", cat?.name],
                 ["Delivery", "Van from $60 by area, or pick up in Brisbane"],
                 ["Damage waiver", SHOP.damageWaiver.mode === "percent" ? `${SHOP.damageWaiver.percent}% of hire` : "Added to your quote by our team"],
-              ].map(([k, v]) => (
+              ].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className="sum">
                   <dt className="muted">{k}</dt>
                   <dd style={{ margin: 0, textAlign: "right" }}>{v}</dd>

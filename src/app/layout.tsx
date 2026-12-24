@@ -69,7 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <QuoteProvider>
-          {!LAUNCH.live && <div className="preview-flag">Private preview. Stock, prices and photos are samples.</div>}
+          {!LAUNCH.live && <div className="preview-flag">Private preview. Prices, photos and wording are still being finalised.</div>}
           <Header />
           <main id="main">{children}</main>
           <Footer />

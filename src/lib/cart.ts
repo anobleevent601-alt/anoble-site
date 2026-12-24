@@ -10,4 +10,5 @@ export const toCartProductServer = (p: Product) => ({
   department: p.department,
   accessories: p.accessories,
   category: p.category,
+  image: p.images[0],
 });

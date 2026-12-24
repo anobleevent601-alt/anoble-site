@@ -432,6 +432,29 @@ p, li, .lead, .small { text-wrap: pretty; }
 .hdr__menu {
   display: none;
 }
+.hdr__phone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* no room for the number beside the full menu: icon only (it still says "Call us on ..." to screen readers) */
+@media (max-width: 1120px) {
+  .hdr__phone {
+    width: 46px;
+    padding: 0;
+    border-radius: var(--r-btn);
+    background: var(--tile);
+  }
+  .hdr__phone span {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   .hdr__nav {
     display: none;
@@ -735,14 +758,23 @@ legend {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.6) 100%);
+  /* darkest behind the copy (bottom left), clear over the fireworks */
+  background:
+    radial-gradient(ellipse 75% 85% at 0% 100%, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%);
   pointer-events: none;
+}
+@media (max-width: 860px) {
+  /* the copy spans the full width here, so the shade does too */
+  .hero::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.5) 66%, rgba(0, 0, 0, 0.72) 100%);
+  }
 }
 .hero__body {
   position: relative;
   z-index: 1;
   width: 100%;
-  padding-block: clamp(28px, 4vw, 56px);
+  padding-block: clamp(32px, 4.5vw, 72px);
 }
 .btn--glass {
   background: rgba(255, 255, 255, 0.14);
@@ -880,7 +912,89 @@ legend {
   justify-content: center;
 }
 
+/* ---------- hire shop ---------- */
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 8px;
+}
+.shop > .wrap {
+  width: 100%;
+}
+.shop__results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  padding-top: 6px;
+  padding-bottom: 64px;
+}
+.shop__filters {
+  flex: 1 1 220px;
+  max-width: 260px;
+}
+.shop__toggle {
+  display: none;
+}
+/* phones: stock first. Groups swipe sideways, filters open on tap, kits move below the items. */
+@media (max-width: 720px) {
+  .shop {
+    gap: 12px;
+  }
+  .shop__aside,
+  .shop__sort {
+    display: none;
+  }
+  .shop__find {
+    order: 1;
+    --gap: 10px !important;
+  }
+  .shop__results {
+    order: 2;
+    gap: 16px;
+    padding-bottom: 32px;
+  }
+  .shop__season {
+    order: 3;
+  }
+  .shop__kits {
+    order: 4;
+    padding-bottom: 32px;
+  }
+  .shop__swipe {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 2px var(--gutter);
+    scrollbar-width: none;
+  }
+  .shop__swipe > * {
+    flex: none;
+  }
+  .shop__toggle {
+    display: inline-flex;
+    color: var(--ink);
+  }
+  .shop__filters {
+    display: none;
+    flex-basis: 100%;
+    max-width: none;
+    padding: 18px;
+    border-radius: 16px;
+    background: var(--warm);
+  }
+  .shop__filters.is-open {
+    display: flex;
+  }
+}
+
 /* ---------- quote page ---------- */
+
+.more summary {
+  cursor: pointer;
+  font-weight: 600;
+}
 
 .steps {
   list-style: none;
@@ -1301,9 +1415,9 @@ legend {
   padding: 3px 8px;
   border-radius: 999px;
 }
-/* hero spans like the rounded panels; its text lines up with the page content */
+/* hero spans like the rounded panels; its text sits further in from the edge (Nia, 24 Dec 2026) */
 .hero__body.wrap {
-  padding-inline: max(20px, calc(var(--gutter) - clamp(8px, 1.5vw, 20px)));
+  padding-inline: clamp(28px, 4.5vw, 72px);
   margin: 0;
   max-width: none;
 }

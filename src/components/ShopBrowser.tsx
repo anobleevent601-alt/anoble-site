@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MOMENTS } from "@/config/merch";
 import { matchesMoment } from "@/lib/merch";
 import type { Category, Department, Product } from "@/lib/rms/types";
-import { SearchIcon } from "./icons";
+import { FilterIcon, SearchIcon } from "./icons";
 import { ProductCard } from "./ProductCard";
 
 const PAGE = 48;
@@ -70,6 +70,7 @@ export function ShopBrowser({
   const [bands, setBands] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>("featured");
   const [limit, setLimit] = useState(PAGE);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones only; always shown on wide screens
 
   const groupName = useMemo(() => new Map(groups.map((g) => [g.slug, g.name])), [groups]);
   const oftenSet = useMemo(() => new Set(often), [often]);
@@ -143,13 +144,13 @@ export function ShopBrowser({
     setBands([]);
     pickDept("all");
   };
+  const picks = momentSel.length + colourSel.length + bands.length;
   const filtered = dept !== "all" || group !== "all" || q || momentSel.length || colourSel.length || bands.length;
 
   return (
-    <>
-      <div className="wrap stack" style={{ ["--gap" as string]: "18px", paddingTop: 8 }}>
+    <div className="shop">
         {live.length > 0 && (
-          <div className="row" style={{ gap: 12, alignItems: "stretch" }}>
+          <div className="wrap row shop__season" style={{ gap: 12, alignItems: "stretch" }}>
             {live.map((m, i) => (
               <div
                 key={m.id}
@@ -169,8 +170,9 @@ export function ShopBrowser({
           </div>
         )}
 
-        {!filtered && intro}
+        {!filtered && intro && <div className="wrap shop__kits">{intro}</div>}
 
+      <div className="wrap stack shop__find" style={{ ["--gap" as string]: "18px" }}>
         <div className="row">
           <label className="row" style={{ gap: 8, background: "var(--tile)", color: "var(--ink)", padding: "0 16px", minHeight: 48, borderRadius: 999, flex: "1 1 340px", maxWidth: 560 }}>
             <SearchIcon />
@@ -185,7 +187,7 @@ export function ShopBrowser({
           </label>
         </div>
 
-        <div className="row" style={{ ["--gap" as string]: "8px" }} role="group" aria-label="Departments">
+        <div className="row shop__swipe" style={{ ["--gap" as string]: "8px" }} role="group" aria-label="Departments">
           {DEPTS.filter((d) => deptCount[d.id]).map((d) => (
             <button key={d.id} className="chip chip--line" aria-pressed={dept === d.id} onClick={() => pickDept(d.id)}>
               {d.label} <span style={{ opacity: 0.6, marginLeft: 6 }}>{deptCount[d.id]}</span>
@@ -193,7 +195,7 @@ export function ShopBrowser({
           ))}
         </div>
 
-        <div className="row" style={{ ["--gap" as string]: "8px" }} role="group" aria-label="Product groups">
+        <div className="row shop__swipe" style={{ ["--gap" as string]: "8px" }} role="group" aria-label="Product groups">
           <button className="chip" aria-pressed={group === "all"} onClick={() => pickGroup("all")}>
             All {dept === "all" ? "groups" : DEPTS.find((d) => d.id === dept)?.label.toLowerCase()}
           </button>
@@ -205,8 +207,8 @@ export function ShopBrowser({
         </div>
       </div>
 
-      <section className="wrap" style={{ display: "flex", flexWrap: "wrap", gap: 32, paddingTop: 24, paddingBottom: 64 }}>
-        <aside style={{ flex: "1 1 220px", maxWidth: 260 }} className="stack" aria-label="Filters">
+      <section className="wrap shop__results">
+        <aside id="shop-filters" className={`stack shop__filters ${filtersOpen ? "is-open" : ""}`} aria-label="Filters">
           {moments.length > 0 && (
             <FilterGroup title="Occasion">
               {moments.map((m) => (
@@ -252,9 +254,12 @@ export function ShopBrowser({
 
         <div style={{ flex: "999 1 600px", minWidth: 0 }} className="stack">
           <div className="row between small muted">
+            <button className="btn btn--grey btn--sm shop__toggle" aria-expanded={filtersOpen} aria-controls="shop-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+              <FilterIcon /> Filters{picks ? ` (${picks})` : ""}
+            </button>
             <span aria-live="polite">{shown.length} items</span>
-            <label className="row" style={{ gap: 8 }}>
-              Sort
+            <label className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+              <span className="shop__sort">Sort</span>
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} style={{ height: 38, borderRadius: 12, border: "1.5px solid #cfcac4", padding: "0 10px" }}>
                 <option value="featured">Featured</option>
                 <option value="orders">Most ordered</option>
@@ -287,7 +292,7 @@ export function ShopBrowser({
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }
 

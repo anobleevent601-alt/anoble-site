@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { MenuIcon } from "./icons";
+import { SITE } from "@/config/site";
+import { MenuIcon, PhoneIcon } from "./icons";
 import { useQuote } from "./QuoteProvider";
 
 const NAV = [
@@ -35,6 +36,10 @@ export function Header() {
           ))}
         </nav>
         <div className="hdr__actions">
+          <a href={`tel:${SITE.phone.replace(/[^\d+]/g, "")}`} className="hdr__phone" aria-label={`Call us on ${SITE.phone}`}>
+            <PhoneIcon />
+            <span>{SITE.phone}</span>
+          </a>
           <Link href="/quote" className="btn btn--red" aria-label={`Quote list, ${ready ? count : 0} items`}>
             Quote · {ready ? count : 0}
           </Link>

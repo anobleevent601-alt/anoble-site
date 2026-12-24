@@ -2,7 +2,7 @@ import { DELIVERY_ZONES, SHOP, type DeliveryZone } from "@/config/site";
 import type { EventDates } from "@/lib/rms/types";
 
 export const money = (n: number) =>
-  "$" + n.toLocaleString("en-AU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  "$" + n.toLocaleString("en-AU", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 
 export function priceLabel(price: number | null, opts: { short?: boolean } = {}) {
   if (!SHOP.showPrices || price === null) return SHOP.priceOnRequestLabel;
@@ -26,5 +26,6 @@ export function formatDates(dates: EventDates | null, style: "short" | "long" = 
   const sameYear = a.getFullYear() === b.getFullYear();
   const left = a.toLocaleDateString("en-AU", opts);
   const right = b.toLocaleDateString("en-AU", { ...opts, year: style === "long" || !sameYear ? "numeric" : undefined });
+  if (dates.start === dates.end) return right;
   return `${left} to ${right}`;
 }

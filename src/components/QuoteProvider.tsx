@@ -5,7 +5,7 @@ import { SHOP } from "@/config/site";
 import type { EventDates, Product } from "@/lib/rms/types";
 
 /** What the cart keeps about each product (a snapshot, refreshed on the quote page). */
-export type CartProduct = Pick<Product, "id" | "slug" | "name" | "price" | "size" | "department" | "accessories" | "category">;
+export type CartProduct = Pick<Product, "id" | "slug" | "name" | "price" | "size" | "department" | "accessories" | "category"> & { image?: string };
 export type CartLine = { product: CartProduct; qty: number };
 
 type State = {
@@ -42,6 +42,7 @@ export const toCartProduct = (p: Product): CartProduct => ({
   department: p.department,
   accessories: p.accessories,
   category: p.category,
+  image: p.images[0],
 });
 
 export function QuoteProvider({ children }: { children: React.ReactNode }) {
